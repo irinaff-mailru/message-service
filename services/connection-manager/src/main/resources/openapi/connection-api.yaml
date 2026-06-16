@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: Connection Manager API
+  description: Реестр соответствия userId -> instanceId и статус online/offline (Phase 1).
+  version: 1.0.0
+
+tags:
+  - name: connections
+    description: Реестр соединений
+
+paths:
+  /api/connections:
+    post:
+      tags: [connections]
+      operationId: register
+      summary: Зарегистрировать соединение пользователя на инстансе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '204':
+          description: Соединение зарегистрировано
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/connections/{userId}:
+    get:
+      tags: [connections]
+      operationId: lookup
+      summary: Найти инстанс, на котором онлайн пользователь
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '200':
+          description: Пользователь онлайн
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionInfo'
+        '404':
+          $ref: '#/components/responses/ApiErrorResponse'
+    delete:
+      tags: [connections]
+      operationId: unregister
+      summary: Удалить соединение пользователя (offline)
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '204':
+          description: Соединение удалено
+
+  /api/connections/{userId}/online:
+    get:
+      tags: [connections]
+      operationId: isOnline
+      summary: Проверить, онлайн ли пользователь
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '200':
+          description: Статус присутствия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineStatus'
+
+components:
+  parameters:
+    UserIdParam:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+
+  responses:
+    ApiErrorResponse:
+      description: Ошибка обработки запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [userId, instanceId]
+      properties:
+        userId:
+          type: string
+          minLength: 1
+        instanceId:
+          type: string
+          minLength: 1
+
+    ConnectionInfo:
+      type: object
+      required: [userId, instanceId]
+      properties:
+        userId:
+          type: string
+        instanceId:
+          type: string
+
+    OnlineStatus:
+      type: object
+      required: [userId, online]
+      properties:
+        userId:
+          type: string
+        online:
+          type: boolean
+
+    ApiError:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
