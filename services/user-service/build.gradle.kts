@@ -1,6 +1,44 @@
 plugins {
-    id("messaging.java-conventions")
-    id("messaging.testing-conventions")
+    id("messaging.spring-conventions")
+    alias(libs.plugins.openapi.generator)
 }
 
-// Наполняется начиная с Task 5 (OpenAPI-контракт, Spring Boot приложение).
+dependencies {
+    implementation(project(":libs:common-web"))
+    implementation(project(":libs:common-security"))
+
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+
+    // Требуется сгенерированным кодом (interface-only, generator "spring").
+    implementation("io.swagger.core.v3:swagger-annotations:2.2.22")
+}
+
+val openApiOutputDir = layout.buildDirectory.dir("generated/openapi")
+
+openApiGenerate {
+    generatorName.set("spring")
+    inputSpec.set("$projectDir/src/main/resources/openapi/user-api.yaml")
+    outputDir.set(openApiOutputDir.get().asFile.absolutePath)
+    apiPackage.set("com.messaging.user.api")
+    modelPackage.set("com.messaging.user.api.model")
+    configOptions.set(
+        mapOf(
+            "interfaceOnly" to "true",
+            "useSpringBoot3" to "true",
+            "useTags" to "true",
+            "openApiNullable" to "false",
+            "skipDefaultInterface" to "false",
+        )
+    )
+}
+
+sourceSets {
+    named("main") {
+        java.srcDir(openApiOutputDir.map { it.dir("src/main/java") })
+    }
+}
+
+tasks.named("compileJava") {
+    dependsOn("openApiGenerate")
+}
