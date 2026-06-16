@@ -7,10 +7,14 @@ import java.util.UUID;
 import com.messaging.chat.api.model.ChatMessage;
 import com.messaging.chat.api.model.StoreMessageRequest;
 import com.messaging.chat.domain.ChatMessageDocument;
+import com.messaging.chat.domain.ReadPointerDocument;
 import com.messaging.chat.mapper.ChatMessageMapper;
 import com.messaging.chat.repository.ChatMessageRepository;
+import com.messaging.chat.repository.ReadPointerRepository;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class ChatHistoryService {
 
     private final ChatMessageRepository repository;
+    private final ReadPointerRepository readPointerRepository;
     private final ChatMessageMapper mapper;
 
     /** Сохраняет личное сообщение как недоставленное. */
@@ -32,12 +37,77 @@ public class ChatHistoryService {
         return mapper.toDto(repository.save(document));
     }
 
-    /** Возвращает пропущенные сообщения получателя и помечает их доставленными. */
+    /**
+     * Сохраняет копию группового сообщения на получателя (fan-out хранения для групп).
+     * Несёт group_id для индексации; пропущенное забирается через {@link #getHomepage(String)}.
+     */
+    public ChatMessage storeGroupMessage(String senderId, String recipientId, String groupId, String text) {
+        ChatMessageDocument document = new ChatMessageDocument();
+        document.setId(UUID.randomUUID().toString());
+        document.setSenderId(senderId);
+        document.setRecipientId(recipientId);
+        document.setGroupId(groupId);
+        document.setText(text);
+        document.setTimestamp(Instant.now());
+        document.setDelivered(false);
+        return mapper.toDto(repository.save(document));
+    }
+
+    /**
+     * Сохраняет сообщение канала <b>один раз</b> (анти-fan-out): без recipientId и без
+     * копий на подписчика. Доставка пропущенного — по offset через {@link #getChannelMissed}.
+     */
+    @CacheEvict(cacheNames = "channelHistory", key = "#channelId")
+    public ChatMessage storeChannelMessage(String senderId, String channelId, String text) {
+        // _id назначает MongoDB (ObjectId) — он монотонно растёт во времени, что даёт
+        // сортируемый message_id для offset-логики канала (sorted(message_id)).
+        ChatMessageDocument document = new ChatMessageDocument();
+        document.setSenderId(senderId);
+        document.setChannelId(channelId);
+        document.setText(text);
+        document.setTimestamp(Instant.now());
+        document.setDelivered(true);
+        return mapper.toDto(repository.save(document));
+    }
+
+    /** Возвращает пропущенные сообщения получателя (личные + групповые) и помечает их доставленными. */
     public List<ChatMessage> getHomepage(String userId) {
         List<ChatMessageDocument> missed =
                 repository.findByRecipientIdAndDeliveredFalseOrderByTimestampAsc(userId);
         missed.forEach(message -> message.setDelivered(true));
         repository.saveAll(missed);
         return missed.stream().map(mapper::toDto).toList();
+    }
+
+    /**
+     * Пропущенные сообщения канала по offset пользователя; продвигает read-pointer
+     * на последнее выданное сообщение.
+     */
+    public List<ChatMessage> getChannelMissed(String userId, String channelId) {
+        ReadPointerDocument pointer = readPointerRepository.findByUserIdAndChannelId(userId, channelId)
+                .orElseGet(() -> newPointer(userId, channelId));
+
+        List<ChatMessageDocument> missed = pointer.getLastReadMessageId() == null
+                ? repository.findByChannelIdOrderByIdAsc(channelId)
+                : repository.findByChannelIdAndIdGreaterThanOrderByIdAsc(channelId, pointer.getLastReadMessageId());
+
+        if (!missed.isEmpty()) {
+            pointer.setLastReadMessageId(missed.get(missed.size() - 1).getId());
+            readPointerRepository.save(pointer);
+        }
+        return missed.stream().map(mapper::toDto).toList();
+    }
+
+    /** Полная история канала. Кэшируется — частый read-only запрос, инвалидируется при публикации. */
+    @Cacheable(cacheNames = "channelHistory", key = "#channelId")
+    public List<ChatMessage> getChannelHistory(String channelId) {
+        return repository.findByChannelIdOrderByIdAsc(channelId).stream().map(mapper::toDto).toList();
+    }
+
+    private ReadPointerDocument newPointer(String userId, String channelId) {
+        ReadPointerDocument pointer = new ReadPointerDocument();
+        pointer.setUserId(userId);
+        pointer.setChannelId(channelId);
+        return pointer;
     }
 }

@@ -15,6 +15,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document(collection = "chat_messages")
 @CompoundIndex(name = "idx_recipient_message", def = "{'recipientId': 1, '_id': 1}")
 @CompoundIndex(name = "idx_recipient_undelivered", def = "{'recipientId': 1, 'delivered': 1, 'timestamp': 1}")
+@CompoundIndex(name = "idx_group_message", def = "{'groupId': 'hashed', '_id': 1}")
+@CompoundIndex(name = "idx_channel_message", def = "{'channelId': 'hashed', '_id': 1}")
 @Getter
 @Setter
 public class ChatMessageDocument {
@@ -24,7 +26,14 @@ public class ChatMessageDocument {
 
     private String senderId;
 
+    /** Получатель личного/группового сообщения. Для сообщений канала пуст. */
     private String recipientId;
+
+    /** Заполнено для группового сообщения (хранится копия на получателя). */
+    private String groupId;
+
+    /** Заполнено для сообщения канала (хранится один раз, без копий на пользователя). */
+    private String channelId;
 
     private String text;
 
