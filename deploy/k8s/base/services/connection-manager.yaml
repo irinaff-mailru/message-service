@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: connection-manager
+  labels: { app: connection-manager }
+spec:
+  selector: { app: connection-manager }
+  ports:
+    - port: 8082
+      targetPort: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: connection-manager
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: connection-manager }
+  template:
+    metadata:
+      labels: { app: connection-manager }
+    spec:
+      containers:
+        - name: connection-manager
+          image: connection-manager
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef: { name: messaging-config }
+            - secretRef: { name: messaging-secret }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8082 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests: { cpu: "200m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "512Mi" }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: connection-manager }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: connection-manager
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: connection-manager
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: connection-manager
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: connection-manager }

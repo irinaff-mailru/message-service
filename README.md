@@ -66,3 +66,53 @@ version catalog). Внутренний транспорт в MVP — REST (gRPC 
 
 Креды берутся из `deploy/.env`. При старте автоматически создаётся MinIO-bucket под
 аватары (по умолчанию `avatars`).
+
+## Образы
+
+Multi-stage Dockerfile на каждый сервис (см. [deploy/build-images.md](deploy/build-images.md)).
+Сборка из корня репозитория, теги — git sha / semver (без `latest` для кластера),
+публикация в registry **Docker miniamd001**.
+
+## Деплой в кластер (remote-miniamd001)
+
+Манифесты — Kustomize: `deploy/k8s/base` (Namespace, ConfigMap, Secret-шаблон,
+инфраструктура StatefulSet-ами с PVC, сервисы Deployment+Service+HPA+PDB,
+message-service — StatefulSet со стабильными identity и per-instance Kafka-топиками)
+и overlay `deploy/k8s/overlays/remote-miniamd001` (namespace, образы из registry
+miniamd001, `imagePullSecrets`).
+
+Локальная проверка манифестов (без кластера):
+
+```bash
+kubectl kustomize deploy/k8s/overlays/remote-miniamd001            # рендер
+kubectl apply --dry-run=client -f <(kubectl kustomize deploy/k8s/overlays/remote-miniamd001)
+```
+
+Перед деплоем проставить реальные образ-теги и применить:
+
+```bash
+cd deploy/k8s/overlays/remote-miniamd001
+kustomize edit set image \
+  user-service=<registry>/miniamd001/user-service:<tag> \
+  connection-manager=<registry>/miniamd001/connection-manager:<tag> \
+  chat-history-service=<registry>/miniamd001/chat-history-service:<tag> \
+  message-service=<registry>/miniamd001/message-service:<tag>
+
+# server-side dry-run и применение (нужны kubeconfig и доступ к кластеру)
+kubectl --kubeconfig config/config_miniamd001 --context miniamd001-context \
+  apply -k . --dry-run=server
+kubectl --kubeconfig config/config_miniamd001 --context miniamd001-context apply -k .
+```
+
+> Реальные секреты (`messaging-secret`) в кластере инжектятся через sealed-secrets/vault
+> или `kubectl create secret`, а не из шаблона в репозитории.
+
+## Архитектура (Phase 1)
+
+Доставка личного сообщения: клиент → WS на инстанс N (Message Service) → сохранение в
+Chat History → lookup получателя в Connection Manager (Redis) → publish в Kafka-топик
+инстанса получателя (`ms-instance-<id>`) → инстанс-получатель читает свой топик и
+пушит в WS-сокет. Offline: сообщение остаётся в Chat History, забирается через
+`getHomepage` при возврате online.
+
+> Внутренний транспорт между сервисами в MVP — REST. Переход на gRPC отложен в Phase 2.

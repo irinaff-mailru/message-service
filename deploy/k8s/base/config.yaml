@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: messaging-config
+data:
+  # Адреса зависимостей внутри кластера (service DNS).
+  DB_URL: jdbc:postgresql://postgres:5432/users
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  KAFKA_BOOTSTRAP: kafka:9092
+  CONNECTION_MANAGER_URL: http://connection-manager:8082
+  CHAT_HISTORY_URL: http://chat-history-service:8083
+  S3_ENDPOINT: http://minio:9000
+  S3_PUBLIC_URL: http://minio:9000
+  S3_BUCKET: avatars

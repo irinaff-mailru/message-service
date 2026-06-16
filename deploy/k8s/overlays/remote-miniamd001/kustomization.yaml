@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: messaging
+
+resources:
+  - ../../base
+
+# Образы из registry Docker miniamd001. Тег заменить на git sha / semver при деплое
+# (kustomize edit set image user-service=<registry>/miniamd001/user-service:<tag>).
+images:
+  - name: user-service
+    newName: REGISTRY_HOST/miniamd001/user-service
+    newTag: REPLACE_WITH_GIT_SHA
+  - name: connection-manager
+    newName: REGISTRY_HOST/miniamd001/connection-manager
+    newTag: REPLACE_WITH_GIT_SHA
+  - name: chat-history-service
+    newName: REGISTRY_HOST/miniamd001/chat-history-service
+    newTag: REPLACE_WITH_GIT_SHA
+  - name: message-service
+    newName: REGISTRY_HOST/miniamd001/message-service
+    newTag: REPLACE_WITH_GIT_SHA
+
+# imagePullSecrets для приватного registry на воркладах приложений.
+patches:
+  # Все Deployment-ы — это сервисы приложения (инфра идёт StatefulSet-ами).
+  - target:
+      kind: Deployment
+    patch: |
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: miniamd001-registry
+  - target:
+      kind: StatefulSet
+      name: message-service
+    patch: |
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: miniamd001-registry
