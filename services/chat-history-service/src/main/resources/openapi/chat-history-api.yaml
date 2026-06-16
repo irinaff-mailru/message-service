@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Chat History API
+  description: Хранение личных сообщений и выдача пропущенных при возврате online (Phase 1).
+  version: 1.0.0
+
+tags:
+  - name: chat
+    description: История личных сообщений
+
+paths:
+  /api/chat/messages:
+    post:
+      tags: [chat]
+      operationId: storeMessage
+      summary: Сохранить личное сообщение
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreMessageRequest'
+      responses:
+        '201':
+          description: Сообщение сохранено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/chat/homepage:
+    get:
+      tags: [chat]
+      operationId: getHomepage
+      summary: Получить пропущенные (недоставленные) сообщения пользователя
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Список пропущенных сообщений (по возрастанию времени)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+components:
+  responses:
+    ApiErrorResponse:
+      description: Ошибка обработки запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+  schemas:
+    StoreMessageRequest:
+      type: object
+      required: [senderId, recipientId, text]
+      properties:
+        senderId:
+          type: string
+          minLength: 1
+        recipientId:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+
+    ChatMessage:
+      type: object
+      required: [messageId, senderId, recipientId, timestamp, text]
+      properties:
+        messageId:
+          type: string
+        senderId:
+          type: string
+        recipientId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        text:
+          type: string
+
+    ApiError:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string

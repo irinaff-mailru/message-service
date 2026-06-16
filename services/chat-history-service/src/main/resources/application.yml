@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: chat-history-service
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://app:app_secret@localhost:27017/chat_history?authSource=admin}
+      auto-index-creation: true
+
+server:
+  port: ${SERVER_PORT:8083}

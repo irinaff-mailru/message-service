@@ -1,0 +1,30 @@
+package com.messaging.chat.web;
+
+import java.util.List;
+
+import com.messaging.chat.api.ChatApi;
+import com.messaging.chat.api.model.ChatMessage;
+import com.messaging.chat.api.model.StoreMessageRequest;
+import com.messaging.chat.service.ChatHistoryService;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+public class ChatHistoryController implements ChatApi {
+
+    private final ChatHistoryService service;
+
+    @Override
+    public ResponseEntity<ChatMessage> storeMessage(StoreMessageRequest storeMessageRequest) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.store(storeMessageRequest));
+    }
+
+    @Override
+    public ResponseEntity<List<ChatMessage>> getHomepage(String userId) {
+        return ResponseEntity.ok(service.getHomepage(userId));
+    }
+}
