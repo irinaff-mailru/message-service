@@ -27,11 +27,13 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
     private final ConnectionManagerClient connectionManagerClient;
     private final InstanceIdProvider instanceIdProvider;
     private final MessageSendService messageSendService;
+    private final SocketRegistry socketRegistry;
     private final ObjectMapper objectMapper;
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         String userId = userId(session);
+        socketRegistry.add(userId, session);
         connectionManagerClient.register(userId, instanceIdProvider.instanceId());
         log.debug("WS connected: userId={} instance={}", userId, instanceIdProvider.instanceId());
     }
@@ -40,6 +42,7 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         String userId = userId(session);
         if (userId != null) {
+            socketRegistry.remove(userId);
             connectionManagerClient.unregister(userId);
             log.debug("WS closed: userId={} status={}", userId, status);
         }

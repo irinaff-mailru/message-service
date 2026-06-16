@@ -3,6 +3,8 @@ package com.messaging.ms.config;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
+import com.messaging.ms.kafka.MessageProducer;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +24,11 @@ public class InstanceIdProvider {
 
     public String instanceId() {
         return instanceId;
+    }
+
+    /** Kafka-топик этого инстанса ({@code ms-instance-<id>}). */
+    public String topic() {
+        return MessageProducer.topic(instanceId);
     }
 
     private static String resolveHostname() {
