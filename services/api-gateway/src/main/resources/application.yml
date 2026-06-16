@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      httpclient:
+        wiretap: false
+      routes:
+        # Группы/каналы пользователя — более специфичный путь, должен идти ДО /api/users/**.
+        - id: groups-channels-user
+          uri: ${GROUPS_CHANNELS_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/users/*/groups-channels
+
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/users/**
+
+        - id: chat-history-service
+          uri: ${CHAT_HISTORY_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/chat/**
+
+        - id: groups-channels-service
+          uri: ${GROUPS_CHANNELS_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/groups/**,/api/channels/**
+
+        # WebSocket upgrade на Message Service (хендлер слушает /ws).
+        - id: message-service-ws
+          uri: ${MESSAGE_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/ws,/ws/**
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true

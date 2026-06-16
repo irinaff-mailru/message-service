@@ -22,4 +22,5 @@ include(
     "services:chat-history-service",
     "services:message-service",
     "services:groups-channels-service",
+    "services:api-gateway",
 )
