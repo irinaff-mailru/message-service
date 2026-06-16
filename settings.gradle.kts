@@ -23,4 +23,5 @@ include(
     "services:message-service",
     "services:groups-channels-service",
     "services:api-gateway",
+    "services:web-app-service",
 )

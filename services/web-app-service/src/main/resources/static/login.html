@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Вход — Messaging Platform</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; }
+        fieldset { margin-bottom: 24px; }
+        label { display: block; margin: 8px 0 2px; }
+        input { width: 100%; padding: 6px; box-sizing: border-box; }
+        button { margin-top: 12px; padding: 8px 16px; }
+        .error { color: #b00020; }
+    </style>
+</head>
+<body>
+    <h1>Messaging Platform</h1>
+    <p id="error" class="error"></p>
+
+    <fieldset>
+        <legend>Вход</legend>
+        <label for="login-username">Имя пользователя</label>
+        <input id="login-username" type="text" autocomplete="username">
+        <label for="login-password">Пароль</label>
+        <input id="login-password" type="password" autocomplete="current-password">
+        <button id="login-btn">Войти</button>
+    </fieldset>
+
+    <fieldset>
+        <legend>Регистрация</legend>
+        <label for="signup-username">Имя пользователя</label>
+        <input id="signup-username" type="text">
+        <label for="signup-password">Пароль (мин. 8 символов)</label>
+        <input id="signup-password" type="password">
+        <label for="signup-first">Имя</label>
+        <input id="signup-first" type="text">
+        <label for="signup-last">Фамилия</label>
+        <input id="signup-last" type="text">
+        <button id="signup-btn">Зарегистрироваться</button>
+    </fieldset>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+    <script>
+        const errorEl = document.getElementById("error");
+        function showError(e) { errorEl.textContent = e.message || String(e); }
+        function go(auth) {
+            MessagingApp.Session.save(auth);
+            window.location.href = "home.html";
+        }
+
+        document.getElementById("login-btn").addEventListener("click", async () => {
+            errorEl.textContent = "";
+            try {
+                const auth = await MessagingApp.login(
+                    document.getElementById("login-username").value,
+                    document.getElementById("login-password").value);
+                go(auth);
+            } catch (e) { showError(e); }
+        });
+
+        document.getElementById("signup-btn").addEventListener("click", async () => {
+            errorEl.textContent = "";
+            try {
+                const auth = await MessagingApp.signup(
+                    document.getElementById("signup-username").value,
+                    document.getElementById("signup-password").value,
+                    document.getElementById("signup-first").value,
+                    document.getElementById("signup-last").value);
+                go(auth);
+            } catch (e) { showError(e); }
+        });
+    </script>
+</body>
+</html>

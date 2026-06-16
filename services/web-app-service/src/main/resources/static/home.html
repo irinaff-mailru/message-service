@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Главная — Messaging Platform</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        #status { font-size: 0.85em; color: #555; }
+        .msg { padding: 6px 8px; border-bottom: 1px solid #eee; }
+        .msg .meta { color: #888; font-size: 0.8em; }
+        .composer { margin-top: 16px; display: flex; gap: 8px; }
+        .composer input { flex: 1; padding: 6px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Беседы и каналы</h1>
+        <div>
+            <span id="who"></span>
+            <span id="status">offline</span>
+            <button id="logout">Выйти</button>
+        </div>
+    </header>
+
+    <section>
+        <h2>Пропущенные сообщения</h2>
+        <div id="messages"><em>Загрузка…</em></div>
+    </section>
+
+    <div class="composer">
+        <input id="recipient" placeholder="Кому (userId)">
+        <input id="text" placeholder="Сообщение">
+        <button id="send">Отправить</button>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+    <script>
+        const auth = MessagingApp.Session.get();
+        if (!auth) {
+            window.location.href = "login.html";
+        }
+
+        const messagesEl = document.getElementById("messages");
+        const statusEl = document.getElementById("status");
+        document.getElementById("who").textContent = auth ? auth.username + " " : "";
+
+        function renderMessage(m) {
+            const div = document.createElement("div");
+            div.className = "msg";
+            const scope = m.channelId ? "канал " + m.channelId
+                : m.groupId ? "группа " + m.groupId
+                : "личное";
+            div.innerHTML = '<div class="meta">' + scope + " · от " + (m.senderId || "?") + "</div>"
+                + "<div></div>";
+            div.lastChild.textContent = m.text || "";
+            messagesEl.appendChild(div);
+        }
+
+        async function loadHomepage() {
+            try {
+                const missed = await MessagingApp.getHomepage(auth.userId, auth.token);
+                messagesEl.innerHTML = "";
+                if (missed.length === 0) {
+                    messagesEl.innerHTML = "<em>Нет пропущенных сообщений</em>";
+                } else {
+                    missed.forEach(renderMessage);
+                }
+            } catch (e) {
+                messagesEl.innerHTML = '<span style="color:#b00020">' + e.message + "</span>";
+            }
+        }
+
+        let socket;
+        function connectWs() {
+            socket = new MessagingApp.ChatSocket(
+                auth.token,
+                (payload) => renderMessage(payload),
+                (s) => statusEl.textContent = s);
+            socket.connect();
+        }
+
+        document.getElementById("send").addEventListener("click", () => {
+            try {
+                socket.send(
+                    document.getElementById("recipient").value,
+                    document.getElementById("text").value);
+                document.getElementById("text").value = "";
+            } catch (e) {
+                statusEl.textContent = e.message;
+            }
+        });
+
+        document.getElementById("logout").addEventListener("click", () => {
+            if (socket) socket.close();
+            MessagingApp.Session.clear();
+            window.location.href = "login.html";
+        });
+
+        if (auth) {
+            loadHomepage();
+            connectWs();
+        }
+    </script>
+</body>
+</html>
