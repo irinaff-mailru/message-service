@@ -17,7 +17,10 @@ dependencies {
     testImplementation("org.testcontainers:mongodb")
     testImplementation("org.springframework.kafka:spring-kafka-test")
 
-    // E2E: реальные Connection Manager и Chat History рядом с двумя инстансами MS.
+    // E2E: реальные Connection Manager, Chat History и Groups & Channels рядом с двумя инстансами MS.
     testImplementation(project(":services:connection-manager"))
     testImplementation(project(":services:chat-history-service"))
+    testImplementation(project(":services:groups-channels-service"))
+    // Доступ к ChatMessageRepository в E2E для проверки анти-fan-out хранения каналов.
+    testImplementation("org.springframework.boot:spring-boot-starter-data-mongodb")
 }
