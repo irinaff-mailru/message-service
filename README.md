@@ -1,22 +1,28 @@
-# Messaging Platform (Phase 1)
+# Messaging Platform
 
-Ядро доставки личных сообщений 1-на-1 в реальном времени по WebSocket: User Service,
-Connection Manager, Message Service, Chat History Service. Подробности — в плане
-`docs/plans/20260616-mvp-messaging-core.md`.
+Платформа обмена сообщениями в реальном времени: личные чаты 1-на-1, группы и каналы.
+Phase 1 — ядро доставки личных сообщений (`docs/plans/20260616-mvp-messaging-core.md`);
+Phase 2 — группы, каналы, API Gateway, веб-фронтенд и внутренний транспорт на gRPC
+(`docs/plans/20260616-phase2-groups-channels-gateway.md`).
 
-Стек: Java 21, Spring Boot 3.3.x, Gradle multi-module monorepo (Kotlin DSL, convention-плагины,
-version catalog). Внутренний транспорт в MVP — REST (gRPC отложен в Phase 2).
+Стек: Java 21, Spring Boot 3.3.x, Spring Cloud Gateway, gRPC, Gradle multi-module monorepo
+(Kotlin DSL, convention-плагины, version catalog).
 
 ## Сервисы
 
-| Модуль                         | Назначение                                                        | Хранилище     |
-|--------------------------------|-------------------------------------------------------------------|---------------|
-| `services/user-service`        | Регистрация, логин, поиск, JWT, аватар в S3                       | PostgreSQL, MinIO |
-| `services/connection-manager`  | Реестр `userId → instanceId`, статус online/offline               | Redis         |
-| `services/chat-history-service`| Хранение сообщений, выдача пропущенных (`getHomepage`)            | MongoDB       |
-| `services/message-service`     | WebSocket, приём/доставка, Kafka per-instance маршрутизация       | Kafka         |
-| `libs/common-web`              | `@RestControllerAdvice`, модель `ApiError`, базовые DTO           | —             |
-| `libs/common-security`         | Выпуск/валидация JWT, `JwtAuthenticationFilter`                  | —             |
+| Модуль                          | Назначение                                                        | Хранилище     |
+|---------------------------------|-------------------------------------------------------------------|---------------|
+| `services/user-service`         | Регистрация, логин, поиск, JWT, аватар в S3                       | PostgreSQL, MinIO |
+| `services/connection-manager`   | Реестр `userId → instanceId`, статус online/offline               | Redis         |
+| `services/chat-history-service` | Хранение сообщений, выдача пропущенных (`getHomepage`), read-pointer каналов | MongoDB |
+| `services/message-service`      | WebSocket, приём/доставка, Kafka per-instance маршрутизация, fan-out групп/каналов | Kafka |
+| `services/groups-channels-service` | Группы, участники, каналы, подписчики                          | MongoDB       |
+| `services/api-gateway`          | Единая точка входа: маршрутизация, JWT, rate limiting, кэш        | Redis         |
+| `services/web-app-service`      | Статичный фронтенд (регистрация/логин/домашняя + WS-клиент)       | —             |
+| `libs/common-web`               | `@RestControllerAdvice`, модель `ApiError`, базовые DTO           | —             |
+| `libs/common-security`          | Выпуск/валидация JWT, `JwtAuthenticationFilter`                  | —             |
+| `libs/grpc-contracts`           | `.proto` и сгенерированные стабы внутренних вызовов               | —             |
+| `libs/common-grpc`              | Общая обвязка gRPC-серверов/клиентов                             | —             |
 
 Конвенции и паттерны проекта — в [CLAUDE.md](CLAUDE.md).
 
@@ -123,12 +129,28 @@ kubectl --kubeconfig config/config_miniamd001 --context miniamd001-context apply
 > Реальные секреты (`messaging-secret`) в кластере инжектятся через sealed-secrets/vault
 > или `kubectl create secret`, а не из шаблона в репозитории.
 
-## Архитектура (Phase 1)
+## Архитектура
 
-Доставка личного сообщения: клиент → WS на инстанс N (Message Service) → сохранение в
-Chat History → lookup получателя в Connection Manager (Redis) → publish в Kafka-топик
-инстанса получателя (`ms-instance-<id>`) → инстанс-получатель читает свой топик и
-пушит в WS-сокет. Offline: сообщение остаётся в Chat History, забирается через
-`getHomepage` при возврате online.
+Внешний трафик входит через **API Gateway** (Spring Cloud Gateway): JWT-валидация,
+rate limiting (Redis), кэш GET-ответов, маршрутизация в сервисы и WS-upgrade на
+Message Service. Бизнес-логики в шлюзе нет — только сквозная функциональность.
 
-> Внутренний транспорт между сервисами в MVP — REST. Переход на gRPC отложен в Phase 2.
+**Личное сообщение:** клиент → WS на инстанс N (Message Service) → сохранение в Chat
+History → lookup получателя в Connection Manager (Redis) → publish в Kafka-топик инстанса
+получателя (`ms-instance-<id>`) → инстанс-получатель читает свой топик и пушит в WS-сокет.
+Offline: сообщение остаётся в Chat History, забирается через `getHomepage` при возврате online.
+
+**Группа (fan-out доставки):** состав участников берётся из Groups & Channels; каждому
+участнику (кроме отправителя) сохраняется копия с `group_id`, онлайн-участникам делается
+push в Kafka-топик их инстанса, офлайн — только сохранение и дозабор через `getHomepage`.
+
+**Канал (анти-fan-out хранения):** сообщение сохраняется в Chat History **один раз** с
+`channel_id`; fan-out делается **только** для push-уведомлений активным (онлайн)
+подписчикам через Kafka, при этом продвигается их read-pointer (offset). Офлайн-подписчики
+дозабирают пропущенное по offset через `getHomepage`. За счёт этого канал масштабируется
+без копий сообщения на каждого подписчика.
+
+**Внутренний транспорт — gRPC.** Вызовы Message Service → Connection Manager / Chat
+History / Groups & Channels идут по gRPC (профиль `grpc`); контракты — в `libs/grpc-contracts`,
+общая обвязка — в `libs/common-grpc`. REST-эндпоинты сервисов сохранены рядом (их использует
+Gateway и E2E-тесты), поэтому отдельная gRPC-трансляция на Gateway не требуется.

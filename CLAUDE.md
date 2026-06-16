@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-Конвенции проекта **messaging-platform** (Phase 1 — ядро доставки личных сообщений).
-План фазы и контекст — в `docs/plans/` (каталог `docs/` гитигнорится, ведётся локально).
+Конвенции проекта **messaging-platform** (Phase 1 — ядро личных сообщений; Phase 2 —
+группы, каналы, шлюз, фронтенд, gRPC). Планы фаз и контекст — в `docs/plans/`
+(каталог `docs/` гитигнорится, ведётся локально).
 
 ## Структура
 
@@ -9,10 +10,15 @@ Gradle multi-module monorepo, Kotlin DSL. Модули объявлены в `se
 
 - `libs/common-web` — `@RestControllerAdvice`, модель `ApiError`, базовые DTO.
 - `libs/common-security` — выпуск/валидация JWT, `JwtAuthenticationFilter`.
+- `libs/grpc-contracts` — `.proto` и сгенерированные стабы внутренних вызовов.
+- `libs/common-grpc` — общая обвязка gRPC-серверов/клиентов.
 - `services/user-service` — PostgreSQL + Liquibase + JPA + S3(MinIO) + JWT.
 - `services/connection-manager` — Redis-реестр `userId → instanceId`, online/offline.
-- `services/chat-history-service` — MongoDB, хранение и выдача пропущенных сообщений.
-- `services/message-service` — WebSocket + Kafka per-instance доставка (StatefulSet в k8s).
+- `services/chat-history-service` — MongoDB, хранение и выдача пропущенных сообщений, read-pointer каналов.
+- `services/message-service` — WebSocket + Kafka per-instance доставка (StatefulSet в k8s); fan-out групп/каналов.
+- `services/groups-channels-service` — MongoDB: группы, участники, каналы, подписчики.
+- `services/api-gateway` — Spring Cloud Gateway: маршрутизация, JWT, rate limiting, кэш.
+- `services/web-app-service` — статичный фронтенд (login/home + WS-клиент).
 
 ## Сборка и тесты
 
@@ -43,7 +49,8 @@ Gradle multi-module monorepo, Kotlin DSL. Модули объявлены в `se
 - **Regular**: реализация и тесты в одной задаче; перед следующей задачей все тесты зелёные.
 - Unit (`*Test.java`) — JUnit 5 + Mockito: сервисы, мапперы, утилиты.
 - Integration (`*IT.java`) — Testcontainers: Postgres, Mongo, Redis, Kafka, MinIO.
-- E2E ядра — `message-service` `PersonalMessageE2ETest` (cross-instance + offline).
+- E2E — `message-service`: `PersonalMessageE2ETest` (личные, cross-instance + offline) и
+  `GroupChannelE2ETest` (группы + каналы, online/offline + анти-fan-out хранения).
 
 ## Архитектура доставки (вариант A)
 
@@ -52,5 +59,12 @@ lookup получателя в `connection-manager` (Redis) → publish в Kafka
 получателя (`ms-instance-<id>`) → инстанс-получатель читает свой топик и пушит в WS.
 Offline → сообщение остаётся в `chat-history`, забирается через `getHomepage`.
 
-> Внутренний транспорт между сервисами в MVP — **REST**. gRPC отложен в Phase 2.
-> Группы/каналы, fan-out, API Gateway, Web App — Phase 2 (отдельный план).
+- **Группы (fan-out доставки):** состав из `groups-channels`; каждому участнику —
+  копия с `group_id`, push онлайн-участникам, офлайн дозабирают через `getHomepage`.
+- **Каналы (анти-fan-out хранения):** сообщение хранится **один раз** с `channel_id`;
+  push только активным подписчикам, офлайн — по offset (read-pointer) через `getHomepage`.
+- **API Gateway** — единая точка входа (JWT, rate limit, кэш, маршрутизация, WS-upgrade),
+  без бизнес-логики.
+
+> Внутренний транспорт между сервисами — **gRPC** (профиль `grpc`; контракты в
+> `libs/grpc-contracts`). REST-эндпоинты сохранены рядом — их использует Gateway и E2E.
