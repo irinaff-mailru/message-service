@@ -1,0 +1,73 @@
+# Web App Service — статичный фронтенд (login/home + WS-клиент). Бизнес-логики нет,
+# зависимостей-бэкендов нет: браузер ходит в кластер через api-gateway.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-app-service
+  labels: { app: web-app-service }
+spec:
+  selector: { app: web-app-service }
+  ports:
+    - port: 8086
+      targetPort: 8086
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: web-app-service }
+  template:
+    metadata:
+      labels: { app: web-app-service }
+    spec:
+      containers:
+        - name: web-app-service
+          image: web-app-service
+          ports:
+            - containerPort: 8086
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8086 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8086 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "500m", memory: "256Mi" }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: web-app-service }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web-app-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web-app-service
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web-app-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: web-app-service }

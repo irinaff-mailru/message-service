@@ -21,6 +21,15 @@ images:
   - name: message-service
     newName: REGISTRY_HOST/miniamd001/message-service
     newTag: REPLACE_WITH_GIT_SHA
+  - name: groups-channels-service
+    newName: REGISTRY_HOST/miniamd001/groups-channels-service
+    newTag: REPLACE_WITH_GIT_SHA
+  - name: api-gateway
+    newName: REGISTRY_HOST/miniamd001/api-gateway
+    newTag: REPLACE_WITH_GIT_SHA
+  - name: web-app-service
+    newName: REGISTRY_HOST/miniamd001/web-app-service
+    newTag: REPLACE_WITH_GIT_SHA
 
 # imagePullSecrets для приватного registry на воркладах приложений.
 patches:

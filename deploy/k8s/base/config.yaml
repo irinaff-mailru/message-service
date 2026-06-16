@@ -10,6 +10,10 @@ data:
   KAFKA_BOOTSTRAP: kafka:9092
   CONNECTION_MANAGER_URL: http://connection-manager:8082
   CHAT_HISTORY_URL: http://chat-history-service:8083
+  GROUPS_CHANNELS_URL: http://groups-channels-service:8085
+  # Маршруты API Gateway (внешний HTTP -> внутренние сервисы).
+  USER_SERVICE_URL: http://user-service:8081
+  MESSAGE_SERVICE_URL: http://message-service:8084
   S3_ENDPOINT: http://minio:9000
   S3_PUBLIC_URL: http://minio:9000
   S3_BUCKET: avatars

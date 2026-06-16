@@ -109,7 +109,10 @@ kustomize edit set image \
   user-service=<registry>/miniamd001/user-service:<tag> \
   connection-manager=<registry>/miniamd001/connection-manager:<tag> \
   chat-history-service=<registry>/miniamd001/chat-history-service:<tag> \
-  message-service=<registry>/miniamd001/message-service:<tag>
+  message-service=<registry>/miniamd001/message-service:<tag> \
+  groups-channels-service=<registry>/miniamd001/groups-channels-service:<tag> \
+  api-gateway=<registry>/miniamd001/api-gateway:<tag> \
+  web-app-service=<registry>/miniamd001/web-app-service:<tag>
 
 # server-side dry-run и применение (нужны kubeconfig и доступ к кластеру)
 kubectl --kubeconfig config/config_miniamd001 --context miniamd001-context \

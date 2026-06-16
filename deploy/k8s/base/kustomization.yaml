@@ -14,3 +14,6 @@ resources:
   - services/connection-manager.yaml
   - services/chat-history-service.yaml
   - services/message-service.yaml
+  - services/groups-channels-service.yaml
+  - services/api-gateway.yaml
+  - services/web-app-service.yaml
