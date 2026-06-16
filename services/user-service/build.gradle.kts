@@ -9,9 +9,14 @@ dependencies {
 
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.liquibase:liquibase-core")
+    runtimeOnly("org.postgresql:postgresql")
 
     // Требуется сгенерированным кодом (interface-only, generator "spring").
     implementation("io.swagger.core.v3:swagger-annotations:2.2.22")
+
+    testImplementation("org.testcontainers:postgresql")
 }
 
 val openApiOutputDir = layout.buildDirectory.dir("generated/openapi")

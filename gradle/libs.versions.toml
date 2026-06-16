@@ -5,7 +5,7 @@ lombok = "1.18.34"
 mapstruct = "1.6.3"
 openapiGenerator = "7.9.0"
 jjwt = "0.12.6"
-testcontainers = "1.20.4"
+testcontainers = "1.21.3"
 junit = "5.10.5"
 mockito = "5.14.2"
 

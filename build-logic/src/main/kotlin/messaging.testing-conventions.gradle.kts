@@ -22,4 +22,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // docker-java (bundled в Testcontainers) по умолчанию обращается к Docker Engine
+    // с устаревшей версией API (<=1.43), которую современный Engine (29+, min API 1.44)
+    // отвергает 400-м. Фиксируем поддерживаемую версию клиента Docker API.
+    systemProperty("api.version", "1.44")
 }

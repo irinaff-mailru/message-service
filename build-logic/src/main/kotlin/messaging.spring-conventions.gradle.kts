@@ -10,6 +10,10 @@ plugins {
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
+// Spring Boot BOM пинит org.testcontainers:* на свою (старую) версию, несовместимую
+// с актуальным Docker Engine. Переопределяем версию Testcontainers из version catalog.
+extra["testcontainers.version"] = libs.findVersion("testcontainers").get().requiredVersion
+
 dependencies {
     "testImplementation"("org.springframework.boot:spring-boot-starter-test")
 }
