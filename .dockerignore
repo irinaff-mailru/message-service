@@ -1,0 +1,14 @@
+# Артефакты сборки пересобираются внутри образа
+**/build/
+.gradle/
+build-logic/.gradle/
+
+# VCS / IDE
+.git/
+.idea/
+**/*.iml
+
+# Не нужно в build-контексте образов сервисов
+deploy/
+docs/
+config/
