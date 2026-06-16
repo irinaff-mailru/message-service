@@ -13,3 +13,7 @@ build-logic/build/
 # IDE
 .idea/
 *.iml
+
+# Локальные креды инфраструктуры (коммитим только .env.example)
+deploy/.env
+.env
