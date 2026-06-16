@@ -13,10 +13,18 @@ dependencies {
     implementation("org.liquibase:liquibase-core")
     runtimeOnly("org.postgresql:postgresql")
 
+    implementation("org.springframework.security:spring-security-crypto")
+    implementation(libs.awssdk.s3)
+
+    implementation(libs.mapstruct)
+    annotationProcessor(libs.mapstruct.processor)
+    annotationProcessor(libs.lombok.mapstruct.binding)
+
     // Требуется сгенерированным кодом (interface-only, generator "spring").
     implementation("io.swagger.core.v3:swagger-annotations:2.2.22")
 
     testImplementation("org.testcontainers:postgresql")
+    testImplementation("org.testcontainers:minio")
 }
 
 val openApiOutputDir = layout.buildDirectory.dir("generated/openapi")
