@@ -2,7 +2,7 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.getByType
 
 plugins {
-    java
+    `java-library`
 }
 
 repositories {
