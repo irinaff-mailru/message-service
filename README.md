@@ -7,6 +7,19 @@ Connection Manager, Message Service, Chat History Service. Подробност�
 Стек: Java 21, Spring Boot 3.3.x, Gradle multi-module monorepo (Kotlin DSL, convention-плагины,
 version catalog). Внутренний транспорт в MVP — REST (gRPC отложен в Phase 2).
 
+## Сервисы
+
+| Модуль                         | Назначение                                                        | Хранилище     |
+|--------------------------------|-------------------------------------------------------------------|---------------|
+| `services/user-service`        | Регистрация, логин, поиск, JWT, аватар в S3                       | PostgreSQL, MinIO |
+| `services/connection-manager`  | Реестр `userId → instanceId`, статус online/offline               | Redis         |
+| `services/chat-history-service`| Хранение сообщений, выдача пропущенных (`getHomepage`)            | MongoDB       |
+| `services/message-service`     | WebSocket, приём/доставка, Kafka per-instance маршрутизация       | Kafka         |
+| `libs/common-web`              | `@RestControllerAdvice`, модель `ApiError`, базовые DTO           | —             |
+| `libs/common-security`         | Выпуск/валидация JWT, `JwtAuthenticationFilter`                  | —             |
+
+Конвенции и паттерны проекта — в [CLAUDE.md](CLAUDE.md).
+
 ## Сборка
 
 ```bash
