@@ -30,6 +30,51 @@ paths:
         '400':
           $ref: '#/components/responses/ApiErrorResponse'
 
+  /api/chat/channel-messages:
+    post:
+      tags: [chat]
+      operationId: storeChannelMessage
+      summary: Сохранить сообщение канала один раз (анти-fan-out)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreChannelMessageRequest'
+      responses:
+        '201':
+          description: Сообщение канала сохранено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/chat/channels/{channelId}/read-pointer:
+    put:
+      tags: [chat]
+      operationId: updateReadPointer
+      summary: Продвинуть offset прочитанного пользователем в канале
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReadPointerRequest'
+      responses:
+        '204':
+          description: Offset обновлён
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
   /api/chat/homepage:
     get:
       tags: [chat]
@@ -82,6 +127,32 @@ components:
           type: string
           minLength: 1
           maxLength: 10000
+
+    StoreChannelMessageRequest:
+      type: object
+      required: [senderId, channelId, text]
+      properties:
+        senderId:
+          type: string
+          minLength: 1
+        channelId:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+
+    UpdateReadPointerRequest:
+      type: object
+      required: [userId, lastReadMessageId]
+      properties:
+        userId:
+          type: string
+          minLength: 1
+        lastReadMessageId:
+          type: string
+          minLength: 1
 
     ChatMessage:
       type: object

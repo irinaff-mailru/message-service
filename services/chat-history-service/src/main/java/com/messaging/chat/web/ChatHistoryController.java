@@ -4,7 +4,9 @@ import java.util.List;
 
 import com.messaging.chat.api.ChatApi;
 import com.messaging.chat.api.model.ChatMessage;
+import com.messaging.chat.api.model.StoreChannelMessageRequest;
 import com.messaging.chat.api.model.StoreMessageRequest;
+import com.messaging.chat.api.model.UpdateReadPointerRequest;
 import com.messaging.chat.service.ChatHistoryService;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,24 @@ public class ChatHistoryController implements ChatApi {
                         storeMessageRequest.getGroupId(),
                         storeMessageRequest.getText());
         return ResponseEntity.status(HttpStatus.CREATED).body(stored);
+    }
+
+    @Override
+    public ResponseEntity<ChatMessage> storeChannelMessage(StoreChannelMessageRequest storeChannelMessageRequest) {
+        ChatMessage stored = service.storeChannelMessage(
+                storeChannelMessageRequest.getSenderId(),
+                storeChannelMessageRequest.getChannelId(),
+                storeChannelMessageRequest.getText());
+        return ResponseEntity.status(HttpStatus.CREATED).body(stored);
+    }
+
+    @Override
+    public ResponseEntity<Void> updateReadPointer(String channelId, UpdateReadPointerRequest updateReadPointerRequest) {
+        service.updateReadPointer(
+                updateReadPointerRequest.getUserId(),
+                channelId,
+                updateReadPointerRequest.getLastReadMessageId());
+        return ResponseEntity.noContent().build();
     }
 
     @Override

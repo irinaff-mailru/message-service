@@ -104,6 +104,14 @@ public class ChatHistoryService {
         return repository.findByChannelIdOrderByIdAsc(channelId).stream().map(mapper::toDto).toList();
     }
 
+    /** Продвигает offset прочитанного пользователем в канале (при live-доставке/чтении). */
+    public void updateReadPointer(String userId, String channelId, String lastReadMessageId) {
+        ReadPointerDocument pointer = readPointerRepository.findByUserIdAndChannelId(userId, channelId)
+                .orElseGet(() -> newPointer(userId, channelId));
+        pointer.setLastReadMessageId(lastReadMessageId);
+        readPointerRepository.save(pointer);
+    }
+
     private ReadPointerDocument newPointer(String userId, String channelId) {
         ReadPointerDocument pointer = new ReadPointerDocument();
         pointer.setUserId(userId);

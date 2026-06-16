@@ -37,4 +37,24 @@ public class ChatHistoryClient {
                 .retrieve()
                 .body(MessageEnvelope.class);
     }
+
+    /** Сохраняет сообщение канала <b>один раз</b> (анти-fan-out); несёт channelId и messageId. */
+    public MessageEnvelope storeChannelMessage(String senderId, String channelId, String text) {
+        return restClient.post()
+                .uri("/api/chat/channel-messages")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("senderId", senderId, "channelId", channelId, "text", text))
+                .retrieve()
+                .body(MessageEnvelope.class);
+    }
+
+    /** Продвигает offset прочитанного подписчиком при live-доставке сообщения канала. */
+    public void advanceReadPointer(String userId, String channelId, String lastReadMessageId) {
+        restClient.put()
+                .uri("/api/chat/channels/{channelId}/read-pointer", channelId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("userId", userId, "lastReadMessageId", lastReadMessageId))
+                .retrieve()
+                .toBodilessEntity();
+    }
 }
