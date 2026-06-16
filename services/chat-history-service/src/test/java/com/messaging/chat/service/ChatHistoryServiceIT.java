@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.messaging.chat.api.model.ChatMessage;
 import com.messaging.chat.api.model.StoreMessageRequest;
+import com.messaging.chat.client.GroupsChannelsClient;
 import com.messaging.chat.repository.ChatMessageRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MongoDBContainer;
@@ -34,6 +36,8 @@ class ChatHistoryServiceIT {
     private ChatHistoryService service;
     @Autowired
     private ChatMessageRepository repository;
+    @MockBean
+    private GroupsChannelsClient groupsChannelsClient;
 
     @BeforeEach
     void clean() {

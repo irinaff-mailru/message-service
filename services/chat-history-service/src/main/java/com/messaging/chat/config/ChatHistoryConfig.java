@@ -1,7 +1,9 @@
 package com.messaging.chat.config;
 
+import com.messaging.chat.client.GroupsChannelsClientProperties;
 import com.messaging.common.web.GlobalExceptionHandler;
 
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -10,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableCaching
+@EnableConfigurationProperties(GroupsChannelsClientProperties.class)
 public class ChatHistoryConfig {
 
     /** common-web лежит вне base-пакета сканирования — регистрируем advice явно. */

@@ -6,6 +6,9 @@ spring:
       uri: ${MONGO_URI:mongodb://app:app_secret@localhost:27017/chat_history?authSource=admin}
       auto-index-creation: true
 
+groups-channels:
+  base-url: ${GROUPS_CHANNELS_URL:http://localhost:8085}
+
 server:
   port: ${SERVER_PORT:8083}
 

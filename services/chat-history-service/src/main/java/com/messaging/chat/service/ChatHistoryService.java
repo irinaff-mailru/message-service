@@ -1,11 +1,13 @@
 package com.messaging.chat.service;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import com.messaging.chat.api.model.ChatMessage;
 import com.messaging.chat.api.model.StoreMessageRequest;
+import com.messaging.chat.client.GroupsChannelsClient;
 import com.messaging.chat.domain.ChatMessageDocument;
 import com.messaging.chat.domain.ReadPointerDocument;
 import com.messaging.chat.mapper.ChatMessageMapper;
@@ -23,6 +25,7 @@ public class ChatHistoryService {
 
     private final ChatMessageRepository repository;
     private final ReadPointerRepository readPointerRepository;
+    private final GroupsChannelsClient groupsChannelsClient;
     private final ChatMessageMapper mapper;
 
     /** Сохраняет личное сообщение как недоставленное. */
@@ -70,13 +73,27 @@ public class ChatHistoryService {
         return mapper.toDto(repository.save(document));
     }
 
-    /** Возвращает пропущенные сообщения получателя (личные + групповые) и помечает их доставленными. */
+    /**
+     * Домашняя страница пользователя: пропущенные личные и групповые сообщения (по recipient)
+     * плюс пропущенное по каналам (по offset read-pointer). Каналы пользователя берутся из
+     * Groups &amp; Channels. Все выданные сообщения помечаются доставленными / offset продвигается.
+     */
     public List<ChatMessage> getHomepage(String userId) {
-        List<ChatMessageDocument> missed =
+        List<ChatMessage> result = new ArrayList<>();
+
+        // Личные и групповые копии — по recipient, помечаем доставленными.
+        List<ChatMessageDocument> directMissed =
                 repository.findByRecipientIdAndDeliveredFalseOrderByTimestampAsc(userId);
-        missed.forEach(message -> message.setDelivered(true));
-        repository.saveAll(missed);
-        return missed.stream().map(mapper::toDto).toList();
+        directMissed.forEach(message -> message.setDelivered(true));
+        repository.saveAll(directMissed);
+        directMissed.stream().map(mapper::toDto).forEach(result::add);
+
+        // Каналы пользователя — пропущенное по offset (read-pointer продвигается внутри).
+        for (String channelId : groupsChannelsClient.getUserChannelIds(userId)) {
+            result.addAll(getChannelMissed(userId, channelId));
+        }
+
+        return result;
     }
 
     /**

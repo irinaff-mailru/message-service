@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import com.messaging.chat.api.model.ChatMessage;
+import com.messaging.chat.client.GroupsChannelsClient;
 import com.messaging.chat.domain.ChatMessageDocument;
 import com.messaging.chat.repository.ChatMessageRepository;
 import com.messaging.chat.repository.ReadPointerRepository;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.IndexInfo;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -41,6 +43,8 @@ class ChatHistoryGroupChannelIT {
     private ReadPointerRepository readPointerRepository;
     @Autowired
     private MongoTemplate mongoTemplate;
+    @MockBean
+    private GroupsChannelsClient groupsChannelsClient;
 
     @BeforeEach
     void clean() {
@@ -87,6 +91,23 @@ class ChatHistoryGroupChannelIT {
         assertThat(service.getHomepage("bob"))
                 .extracting(ChatMessage::getText).containsExactly("hello group");
         // повторно — уже доставлено
+        assertThat(service.getHomepage("bob")).isEmpty();
+    }
+
+    @Test
+    void homepageAggregatesDirectAndChannelMissedThenAdvancesOffsets() {
+        // bob: групповая копия + подписан на канал c1 с двумя сообщениями
+        service.storeGroupMessage("alice", "bob", "g1", "group hi");
+        service.storeChannelMessage("alice", "c1", "ch1");
+        service.storeChannelMessage("alice", "c1", "ch2");
+        org.mockito.Mockito.when(groupsChannelsClient.getUserChannelIds("bob"))
+                .thenReturn(List.of("c1"));
+
+        List<ChatMessage> homepage = service.getHomepage("bob");
+        assertThat(homepage).extracting(ChatMessage::getText)
+                .containsExactlyInAnyOrder("group hi", "ch1", "ch2");
+
+        // повторный заход — всё уже доставлено / offset продвинут
         assertThat(service.getHomepage("bob")).isEmpty();
     }
 
