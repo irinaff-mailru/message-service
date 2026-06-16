@@ -1,0 +1,15 @@
+/docs/
+/config/
+# kubeconfig с токеном доступа к кластеру — секрет, не коммитить
+config/config_miniamd001
+
+# Gradle
+.gradle/
+**/build/
+build-logic/.gradle/
+build-logic/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml

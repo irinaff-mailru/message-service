@@ -1,0 +1,24 @@
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = "messaging-platform"
+
+include(
+    "libs:common-web",
+    "libs:common-security",
+    "services:user-service",
+    "services:connection-manager",
+    "services:chat-history-service",
+    "services:message-service",
+)
