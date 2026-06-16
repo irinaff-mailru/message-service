@@ -1,37 +1,76 @@
 spring:
   application:
     name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   cloud:
     gateway:
       httpclient:
         wiretap: false
+      # Кэш ответов для подходящих GET-запросов (LocalResponseCache на Caffeine).
+      filter:
+        local-response-cache:
+          enabled: true
+          size: 5MB
+          time-to-live: 30s
       routes:
         # Группы/каналы пользователя — более специфичный путь, должен идти ДО /api/users/**.
         - id: groups-channels-user
           uri: ${GROUPS_CHANNELS_URL:http://localhost:8085}
           predicates:
             - Path=/api/users/*/groups-channels
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_RPS:20}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:40}
+                key-resolver: "#{@rateLimitKeyResolver}"
 
         - id: user-service
           uri: ${USER_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/api/users/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_RPS:20}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:40}
+                key-resolver: "#{@rateLimitKeyResolver}"
 
         - id: chat-history-service
           uri: ${CHAT_HISTORY_URL:http://localhost:8083}
           predicates:
             - Path=/api/chat/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_RPS:20}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:40}
+                key-resolver: "#{@rateLimitKeyResolver}"
 
         - id: groups-channels-service
           uri: ${GROUPS_CHANNELS_URL:http://localhost:8085}
           predicates:
             - Path=/api/groups/**,/api/channels/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_RPS:20}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:40}
+                key-resolver: "#{@rateLimitKeyResolver}"
 
-        # WebSocket upgrade на Message Service (хендлер слушает /ws).
+        # WebSocket upgrade на Message Service (хендлер слушает /ws); rate-limit/cache не применяются.
         - id: message-service-ws
           uri: ${MESSAGE_SERVICE_URL:http://localhost:8084}
           predicates:
             - Path=/ws,/ws/**
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:local-dev-secret-local-dev-secret-32bytes}
+    ttl: ${JWT_TTL:PT1H}
 
 server:
   port: ${SERVER_PORT:8080}
