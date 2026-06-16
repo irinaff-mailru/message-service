@@ -12,5 +12,10 @@ dependencies {
 
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.testcontainers:kafka")
+    testImplementation("org.testcontainers:mongodb")
     testImplementation("org.springframework.kafka:spring-kafka-test")
+
+    // E2E: реальные Connection Manager и Chat History рядом с двумя инстансами MS.
+    testImplementation(project(":services:connection-manager"))
+    testImplementation(project(":services:chat-history-service"))
 }
