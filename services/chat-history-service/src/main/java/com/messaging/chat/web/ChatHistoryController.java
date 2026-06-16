@@ -20,7 +20,14 @@ public class ChatHistoryController implements ChatApi {
 
     @Override
     public ResponseEntity<ChatMessage> storeMessage(StoreMessageRequest storeMessageRequest) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.store(storeMessageRequest));
+        ChatMessage stored = storeMessageRequest.getGroupId() == null
+                ? service.store(storeMessageRequest)
+                : service.storeGroupMessage(
+                        storeMessageRequest.getSenderId(),
+                        storeMessageRequest.getRecipientId(),
+                        storeMessageRequest.getGroupId(),
+                        storeMessageRequest.getText());
+        return ResponseEntity.status(HttpStatus.CREATED).body(stored);
     }
 
     @Override

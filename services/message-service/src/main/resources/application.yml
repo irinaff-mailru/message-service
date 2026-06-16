@@ -14,6 +14,9 @@ connection-manager:
 chat-history:
   base-url: ${CHAT_HISTORY_URL:http://localhost:8083}
 
+groups-channels:
+  base-url: ${GROUPS_CHANNELS_URL:http://localhost:8085}
+
 security:
   jwt:
     secret: ${JWT_SECRET:local-dev-secret-local-dev-secret-32bytes}

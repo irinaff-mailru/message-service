@@ -18,12 +18,22 @@ public class ChatHistoryClient {
         this.restClient = builder.baseUrl(properties.baseUrl()).build();
     }
 
-    /** Сохраняет сообщение и возвращает его с присвоенными messageId и timestamp. */
+    /** Сохраняет личное сообщение и возвращает его с присвоенными messageId и timestamp. */
     public MessageEnvelope store(String senderId, String recipientId, String text) {
         return restClient.post()
                 .uri("/api/chat/messages")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("senderId", senderId, "recipientId", recipientId, "text", text))
+                .retrieve()
+                .body(MessageEnvelope.class);
+    }
+
+    /** Сохраняет копию группового сообщения для получателя (несёт groupId). */
+    public MessageEnvelope storeGroupMessage(String senderId, String recipientId, String groupId, String text) {
+        return restClient.post()
+                .uri("/api/chat/messages")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("senderId", senderId, "recipientId", recipientId, "groupId", groupId, "text", text))
                 .retrieve()
                 .body(MessageEnvelope.class);
     }

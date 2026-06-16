@@ -74,6 +74,10 @@ components:
         recipientId:
           type: string
           minLength: 1
+        groupId:
+          description: Если задан — сообщение является копией группового сообщения для получателя.
+          type: string
+          minLength: 1
         text:
           type: string
           minLength: 1
@@ -81,13 +85,17 @@ components:
 
     ChatMessage:
       type: object
-      required: [messageId, senderId, recipientId, timestamp, text]
+      required: [messageId, senderId, timestamp, text]
       properties:
         messageId:
           type: string
         senderId:
           type: string
         recipientId:
+          type: string
+        groupId:
+          type: string
+        channelId:
           type: string
         timestamp:
           type: string
