@@ -1,6 +1,8 @@
 spring:
   application:
     name: message-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
 
 message:
   # Идентификатор инстанса; пусто -> hostname. Имя Kafka-топика: ms-instance-<id>.
@@ -8,6 +10,9 @@ message:
 
 connection-manager:
   base-url: ${CONNECTION_MANAGER_URL:http://localhost:8082}
+
+chat-history:
+  base-url: ${CHAT_HISTORY_URL:http://localhost:8083}
 
 security:
   jwt:
