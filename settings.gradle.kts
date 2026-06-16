@@ -21,4 +21,5 @@ include(
     "services:connection-manager",
     "services:chat-history-service",
     "services:message-service",
+    "services:groups-channels-service",
 )

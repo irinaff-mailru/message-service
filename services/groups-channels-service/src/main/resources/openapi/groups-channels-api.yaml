@@ -1,0 +1,281 @@
+openapi: 3.0.3
+info:
+  title: Groups & Channels API
+  description: Управление группами, участниками, каналами и подписчиками (Phase 2).
+  version: 1.0.0
+
+tags:
+  - name: groups
+    description: Группы и их участники
+  - name: channels
+    description: Каналы и их подписчики
+  - name: users
+    description: Группы и каналы пользователя (для домашней страницы)
+
+paths:
+  /api/groups:
+    post:
+      tags: [groups]
+      operationId: createGroup
+      summary: Создать группу с начальным составом участников
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupRequest'
+      responses:
+        '201':
+          description: Группа создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/groups/{groupId}/users:
+    get:
+      tags: [groups]
+      operationId: getGroupUsers
+      summary: Получить идентификаторы участников группы
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Список идентификаторов участников
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+        '404':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/channels:
+    post:
+      tags: [channels]
+      operationId: createChannel
+      summary: Создать канал (генерируется channel_url)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChannelRequest'
+      responses:
+        '201':
+          description: Канал создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/channels/{channelId}/subscribers:
+    post:
+      tags: [channels]
+      operationId: joinChannel
+      summary: Подписать пользователя на канал
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinChannelRequest'
+      responses:
+        '200':
+          description: Пользователь подписан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelSubscription'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+        '404':
+          $ref: '#/components/responses/ApiErrorResponse'
+    get:
+      tags: [channels]
+      operationId: getChannelSubscribers
+      summary: Получить идентификаторы подписчиков канала
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Список идентификаторов подписчиков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+        '404':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+  /api/users/{userId}/groups-channels:
+    get:
+      tags: [users]
+      operationId: getUserGroupsAndChannels
+      summary: Получить группы и каналы пользователя (для домашней страницы)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Группы и каналы пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserGroupsAndChannels'
+        '400':
+          $ref: '#/components/responses/ApiErrorResponse'
+
+components:
+  responses:
+    ApiErrorResponse:
+      description: Ошибка обработки запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+  schemas:
+    CreateGroupRequest:
+      type: object
+      required: [name, ownerId, participantIds]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        ownerId:
+          type: string
+          minLength: 1
+        participantIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+
+    Group:
+      type: object
+      required: [groupId, name, ownerId, timestamp, participantIds]
+      properties:
+        groupId:
+          type: string
+        name:
+          type: string
+        ownerId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        participantIds:
+          type: array
+          items:
+            type: string
+
+    CreateChannelRequest:
+      type: object
+      required: [name, ownerId]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        ownerId:
+          type: string
+          minLength: 1
+
+    Channel:
+      type: object
+      required: [channelId, name, ownerId, channelUrl, timestamp]
+      properties:
+        channelId:
+          type: string
+        name:
+          type: string
+        ownerId:
+          type: string
+        channelUrl:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    JoinChannelRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+          minLength: 1
+
+    ChannelSubscription:
+      type: object
+      required: [channelId, userId]
+      properties:
+        channelId:
+          type: string
+        userId:
+          type: string
+
+    UserGroupsAndChannels:
+      type: object
+      required: [userId, groups, channels]
+      properties:
+        userId:
+          type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Channel'
+
+    ApiError:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
