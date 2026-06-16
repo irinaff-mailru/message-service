@@ -1,6 +1,13 @@
 plugins {
-    id("messaging.java-conventions")
-    id("messaging.testing-conventions")
+    id("messaging.spring-conventions")
 }
 
-// Наполняется начиная с Task 11 (WebSocket + Kafka per-instance доставка).
+dependencies {
+    implementation(project(":libs:common-security"))
+    implementation(project(":libs:common-web"))
+
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-websocket")
+
+    testImplementation("org.testcontainers:testcontainers")
+}
