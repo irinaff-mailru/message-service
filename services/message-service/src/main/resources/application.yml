@@ -17,6 +17,13 @@ chat-history:
 groups-channels:
   base-url: ${GROUPS_CHANNELS_URL:http://localhost:8085}
 
+# Используется при активном профиле "grpc" (внутренний транспорт на gRPC вместо REST).
+grpc:
+  client:
+    connection-manager: ${CONNECTION_MANAGER_GRPC:localhost:9082}
+    chat-history: ${CHAT_HISTORY_GRPC:localhost:9083}
+    groups-channels: ${GROUPS_CHANNELS_GRPC:localhost:9085}
+
 security:
   jwt:
     secret: ${JWT_SECRET:local-dev-secret-local-dev-secret-32bytes}

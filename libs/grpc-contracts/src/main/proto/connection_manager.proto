@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package messaging.connection;
+
+option java_multiple_files = true;
+option java_package = "com.messaging.grpc.connection";
+option java_outer_classname = "ConnectionManagerProto";
+
+// Внутренний gRPC-контракт Connection Manager (реестр userId -> instanceId).
+service ConnectionManagerService {
+  // Поиск инстанса онлайн-пользователя.
+  rpc Lookup(LookupRequest) returns (LookupResponse);
+}
+
+message LookupRequest {
+  string user_id = 1;
+}
+
+message LookupResponse {
+  bool online = 1;
+  string instance_id = 2; // заполнено только если online = true
+}

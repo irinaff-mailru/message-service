@@ -9,7 +9,7 @@ import org.springframework.web.client.RestClient;
 
 /** REST-клиент к Connection Manager (register / unregister / lookup). */
 @Component
-public class ConnectionManagerClient {
+public class ConnectionManagerClient implements PeerLookup {
 
     private final RestClient restClient;
 
@@ -34,6 +34,7 @@ public class ConnectionManagerClient {
     }
 
     /** @return instanceId получателя, если он онлайн (404 = offline -> empty) */
+    @Override
     public Optional<String> lookup(String userId) {
         return restClient.get()
                 .uri("/api/connections/{userId}", userId)

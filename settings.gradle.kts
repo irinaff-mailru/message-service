@@ -17,6 +17,8 @@ rootProject.name = "messaging-platform"
 include(
     "libs:common-web",
     "libs:common-security",
+    "libs:grpc-contracts",
+    "libs:common-grpc",
     "services:user-service",
     "services:connection-manager",
     "services:chat-history-service",

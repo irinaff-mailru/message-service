@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package messaging.chat;
+
+option java_multiple_files = true;
+option java_package = "com.messaging.grpc.chat";
+option java_outer_classname = "ChatHistoryProto";
+
+// Внутренний gRPC-контракт Chat History (хранение сообщений, read-pointer).
+service ChatHistoryGrpcService {
+  // Личное или групповое сообщение (group_id опционально).
+  rpc StoreMessage(StoreMessageRequest) returns (ChatMessage);
+  // Сообщение канала — сохраняется один раз (анти-fan-out).
+  rpc StoreChannelMessage(StoreChannelMessageRequest) returns (ChatMessage);
+  // Продвижение offset прочитанного подписчиком канала.
+  rpc UpdateReadPointer(UpdateReadPointerRequest) returns (UpdateReadPointerResponse);
+}
+
+message StoreMessageRequest {
+  string sender_id = 1;
+  string recipient_id = 2;
+  string group_id = 3; // пусто для личного сообщения
+  string text = 4;
+}
+
+message StoreChannelMessageRequest {
+  string sender_id = 1;
+  string channel_id = 2;
+  string text = 3;
+}
+
+message UpdateReadPointerRequest {
+  string user_id = 1;
+  string channel_id = 2;
+  string last_read_message_id = 3;
+}
+
+message UpdateReadPointerResponse {
+}
+
+message ChatMessage {
+  string message_id = 1;
+  string sender_id = 2;
+  string recipient_id = 3;
+  string group_id = 4;
+  string channel_id = 5;
+  string text = 6;
+  string timestamp = 7; // ISO-8601
+}

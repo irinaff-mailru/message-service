@@ -6,6 +6,10 @@ spring:
       uri: ${MONGO_URI:mongodb://app:app_secret@localhost:27017/groups_channels?authSource=admin}
       auto-index-creation: true
 
+grpc:
+  server:
+    port: ${GRPC_PORT:9085}
+
 server:
   port: ${SERVER_PORT:8085}
 

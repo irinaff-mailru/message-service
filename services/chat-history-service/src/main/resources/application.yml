@@ -9,6 +9,10 @@ spring:
 groups-channels:
   base-url: ${GROUPS_CHANNELS_URL:http://localhost:8085}
 
+grpc:
+  server:
+    port: ${GRPC_PORT:9083}
+
 server:
   port: ${SERVER_PORT:8083}
 

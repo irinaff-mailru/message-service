@@ -23,6 +23,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ChatHistoryService {
 
+    private static final System.Logger log = System.getLogger(ChatHistoryService.class.getName());
+
     private final ChatMessageRepository repository;
     private final ReadPointerRepository readPointerRepository;
     private final GroupsChannelsClient groupsChannelsClient;
@@ -89,8 +91,14 @@ public class ChatHistoryService {
         directMissed.stream().map(mapper::toDto).forEach(result::add);
 
         // Каналы пользователя — пропущенное по offset (read-pointer продвигается внутри).
-        for (String channelId : groupsChannelsClient.getUserChannelIds(userId)) {
-            result.addAll(getChannelMissed(userId, channelId));
+        // Деградируем мягко: недоступность Groups & Channels не должна ломать всю выдачу.
+        try {
+            for (String channelId : groupsChannelsClient.getUserChannelIds(userId)) {
+                result.addAll(getChannelMissed(userId, channelId));
+            }
+        } catch (RuntimeException ex) {
+            log.log(System.Logger.Level.WARNING,
+                    "Channels skipped in homepage for user {0}: {1}", userId, ex.toString());
         }
 
         return result;

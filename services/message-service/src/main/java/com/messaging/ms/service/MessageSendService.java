@@ -2,9 +2,9 @@ package com.messaging.ms.service;
 
 import java.util.List;
 
-import com.messaging.ms.client.ChatHistoryClient;
-import com.messaging.ms.client.ConnectionManagerClient;
-import com.messaging.ms.client.GroupsChannelsClient;
+import com.messaging.ms.client.Directory;
+import com.messaging.ms.client.MessageStore;
+import com.messaging.ms.client.PeerLookup;
 import com.messaging.ms.kafka.MessageEnvelope;
 import com.messaging.ms.kafka.MessageProducer;
 
@@ -24,9 +24,9 @@ public class MessageSendService {
 
     public static final int MAX_TEXT_LENGTH = 10_000;
 
-    private final ChatHistoryClient chatHistoryClient;
-    private final ConnectionManagerClient connectionManagerClient;
-    private final GroupsChannelsClient groupsChannelsClient;
+    private final MessageStore chatHistoryClient;
+    private final PeerLookup connectionManagerClient;
+    private final Directory groupsChannelsClient;
     private final MessageProducer messageProducer;
 
     public void send(String senderId, String recipientId, String text) {

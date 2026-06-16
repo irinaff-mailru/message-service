@@ -8,7 +8,7 @@ import org.springframework.web.client.RestClient;
 
 /** REST-клиент к Groups &amp; Channels Service (состав групп, подписчики каналов). */
 @Component
-public class GroupsChannelsClient {
+public class GroupsChannelsClient implements Directory {
 
     private static final ParameterizedTypeReference<List<String>> STRING_LIST =
             new ParameterizedTypeReference<>() {

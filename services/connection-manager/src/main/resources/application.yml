@@ -10,6 +10,10 @@ connection:
   registry:
     ttl: ${CONNECTION_TTL:PT5M}
 
+grpc:
+  server:
+    port: ${GRPC_PORT:9082}
+
 server:
   port: ${SERVER_PORT:8082}
 

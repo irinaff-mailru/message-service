@@ -10,7 +10,7 @@ import org.springframework.web.client.RestClient;
 
 /** REST-клиент к Chat History Service (сохранение сообщений). */
 @Component
-public class ChatHistoryClient {
+public class ChatHistoryClient implements MessageStore {
 
     private final RestClient restClient;
 

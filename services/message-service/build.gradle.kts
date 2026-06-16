@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation(project(":libs:common-security"))
     implementation(project(":libs:common-web"))
+    implementation(project(":libs:common-grpc"))
 
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-websocket")
