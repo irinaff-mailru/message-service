@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: messaging
+
+# Оверлей для single-node Docker Desktop Kubernetes (машина miniamd001).
+# Registry НЕ используется: образы собираются локально и лежат в том же image-store,
+# что и Docker Desktop. Тег `dev` (не `latest`) => imagePullPolicy по умолчанию
+# IfNotPresent => Kubernetes берёт локально собранный образ и НЕ ходит в registry.
+# Поэтому здесь нет ни newName с registry-хостом, ни imagePullSecrets.
+
+resources:
+  - ../../base
+
+images:
+  - name: user-service
+    newTag: dev
+  - name: connection-manager
+    newTag: dev
+  - name: chat-history-service
+    newTag: dev
+  - name: message-service
+    newTag: dev
+  - name: groups-channels-service
+    newTag: dev
+  - name: api-gateway
+    newTag: dev
+  - name: web-app-service
+    newTag: dev
