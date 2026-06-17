@@ -67,6 +67,14 @@ spring:
           predicates:
             - Path=/ws,/ws/**
 
+        # Статика фронтенда (web-app-service). Делает Gateway единой точкой входа:
+        # страница и API на одном origin -> в браузере нет CORS. Пути перечислены явно,
+        # чтобы НЕ перехватывать /actuator самого Gateway (k8s-пробы) и /api,/ws.
+        - id: web-app-service
+          uri: ${WEB_APP_URL:http://localhost:8086}
+          predicates:
+            - Path=/,/index.html,/login.html,/home.html,/app.js,/config.js,/favicon.ico
+
 security:
   jwt:
     secret: ${JWT_SECRET:local-dev-secret-local-dev-secret-32bytes}

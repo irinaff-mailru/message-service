@@ -31,12 +31,21 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
 
     public static final String USER_ID_HEADER = "X-User-Id";
 
-    /** Маршруты без аутентификации: регистрация/логин, WS-handshake (валидируется в Message Service), actuator. */
+    /**
+     * Маршруты без аутентификации: регистрация/логин, WS-handshake (валидируется в Message
+     * Service), actuator и статика фронтенда (страница логина грузится до выпуска токена).
+     */
     private static final List<String> PUBLIC_PATHS = List.of(
             "/api/users/signup",
             "/api/users/login",
             "/ws",
-            "/actuator");
+            "/actuator",
+            "/index.html",
+            "/login.html",
+            "/home.html",
+            "/app.js",
+            "/config.js",
+            "/favicon.ico");
 
     private final JwtService jwtService;
 
@@ -67,6 +76,11 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublic(String path) {
+        // Корень отдаёт страницу логина — публичен. Точное сравнение: префиксное "/"
+        // сделало бы публичными ВСЕ пути.
+        if ("/".equals(path)) {
+            return true;
+        }
         return PUBLIC_PATHS.stream().anyMatch(path::startsWith);
     }
 

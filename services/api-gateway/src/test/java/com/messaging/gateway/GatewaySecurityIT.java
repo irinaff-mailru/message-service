@@ -37,4 +37,19 @@ class GatewaySecurityIT extends AbstractGatewayIT {
                 .expectStatus().isOk()
                 .expectHeader().valueEquals("X-Backend", "A");
     }
+
+    @Test
+    void publicStaticPageBypassesAuth() {
+        // Страница логина грузится до выпуска токена — должна отдаваться без авторизации.
+        webTestClient.get().uri("/login.html").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("X-Backend", "A");
+    }
+
+    @Test
+    void rootPathIsPublic() {
+        webTestClient.get().uri("/").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("X-Backend", "A");
+    }
 }

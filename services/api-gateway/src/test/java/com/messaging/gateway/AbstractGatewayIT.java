@@ -62,6 +62,7 @@ abstract class AbstractGatewayIT {
         registry.add("USER_SERVICE_URL", () -> a);
         registry.add("CHAT_HISTORY_URL", () -> a);
         registry.add("MESSAGE_SERVICE_URL", () -> a);
+        registry.add("WEB_APP_URL", () -> a);
         registry.add("GROUPS_CHANNELS_URL", () -> b);
 
         // Низкий лимит, чтобы rate-limit-тест надёжно срабатывал; функциональные тесты шлют мало запросов.

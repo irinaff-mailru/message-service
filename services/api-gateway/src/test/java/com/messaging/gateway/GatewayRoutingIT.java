@@ -41,4 +41,12 @@ class GatewayRoutingIT extends AbstractGatewayIT {
                 .expectStatus().isOk()
                 .expectHeader().valueEquals("X-Backend", "B");
     }
+
+    @Test
+    void staticPathRoutesToWebApp() {
+        // Статика фронтенда отдаётся через Gateway (единая точка входа, один origin).
+        webTestClient.get().uri("/app.js").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("X-Backend", "A");
+    }
 }
