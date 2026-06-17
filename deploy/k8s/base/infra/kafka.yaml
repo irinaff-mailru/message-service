@@ -48,10 +48,17 @@ spec:
             - name: data
               mountPath: /var/lib/kafka/data
           readinessProbe:
-            exec:
-              command: ["sh", "-c", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"]
+            # TCP-проверка слушающего сокета брокера. Раньше тут был exec
+            # kafka-broker-api-versions.sh — он поднимает JVM на каждую пробу и не
+            # укладывался в timeoutSeconds (особенно дефолтную 1с) => под навсегда
+            # оставался 0/1, headless-сервис kafka не получал эндпоинтов, и клиенты
+            # (message-service) не резолвили DNS-имя kafka.
+            tcpSocket:
+              port: 9092
             initialDelaySeconds: 20
             periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: "250m", memory: "512Mi" }
             limits: { cpu: "2", memory: "1Gi" }
