@@ -8,10 +8,20 @@
         body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; }
         header { display: flex; justify-content: space-between; align-items: center; }
         #status { font-size: 0.85em; color: #555; }
-        .msg { padding: 6px 8px; border-bottom: 1px solid #eee; }
+        #status.connected { color: #1a7f37; }
+        #status.error, #status.disconnected { color: #b00020; }
+        #messages { border: 1px solid #eee; border-radius: 6px; min-height: 160px; max-height: 360px; overflow-y: auto; padding: 4px; }
+        .msg { padding: 6px 8px; border-bottom: 1px solid #f0f0f0; }
+        .msg.out { background: #f3f8ff; }
         .msg .meta { color: #888; font-size: 0.8em; }
-        .composer { margin-top: 16px; display: flex; gap: 8px; }
+        .finder { margin-top: 16px; }
+        .finder input { padding: 6px; }
+        #results { margin: 6px 0; }
+        .result { padding: 6px 8px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 4px; cursor: pointer; }
+        .result:hover { background: #f3f8ff; }
+        .composer { margin-top: 12px; display: flex; gap: 8px; }
         .composer input { flex: 1; padding: 6px; }
+        #recipientName { font-weight: 600; }
     </style>
 </head>
 <body>
@@ -25,14 +35,23 @@
     </header>
 
     <section>
-        <h2>Пропущенные сообщения</h2>
+        <h2>Сообщения</h2>
         <div id="messages"><em>Загрузка…</em></div>
     </section>
 
+    <section class="finder">
+        <h2>Кому написать</h2>
+        <div>
+            <input id="search" placeholder="Имя пользователя">
+            <button id="searchBtn">Найти</button>
+        </div>
+        <div id="results"></div>
+        <div>Получатель: <span id="recipientName">не выбран</span></div>
+    </section>
+
     <div class="composer">
-        <input id="recipient" placeholder="Кому (userId)">
-        <input id="text" placeholder="Сообщение">
-        <button id="send">Отправить</button>
+        <input id="text" placeholder="Сообщение" disabled>
+        <button id="send" disabled>Отправить</button>
     </div>
 
     <script src="config.js"></script>
@@ -45,18 +64,28 @@
 
         const messagesEl = document.getElementById("messages");
         const statusEl = document.getElementById("status");
+        const textEl = document.getElementById("text");
+        const sendBtn = document.getElementById("send");
         document.getElementById("who").textContent = auth ? auth.username + " " : "";
 
-        function renderMessage(m) {
+        // userId -> username, чтобы показывать имена вместо UUID.
+        const names = {};
+        if (auth) { names[auth.userId] = auth.username; }
+        let recipientId = null;
+
+        const nameOf = (id) => names[id] || id;
+
+        function renderMessage(m, outgoing) {
             const div = document.createElement("div");
-            div.className = "msg";
+            div.className = "msg" + (outgoing ? " out" : "");
             const scope = m.channelId ? "канал " + m.channelId
                 : m.groupId ? "группа " + m.groupId
                 : "личное";
-            div.innerHTML = '<div class="meta">' + scope + " · от " + (m.senderId || "?") + "</div>"
-                + "<div></div>";
+            const who = outgoing ? "вы → " + nameOf(m.recipientId) : "от " + nameOf(m.senderId);
+            div.innerHTML = '<div class="meta">' + scope + " · " + who + "</div><div></div>";
             div.lastChild.textContent = m.text || "";
             messagesEl.appendChild(div);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
         }
 
         async function loadHomepage() {
@@ -64,12 +93,55 @@
                 const missed = await MessagingApp.getHomepage(auth.userId, auth.token);
                 messagesEl.innerHTML = "";
                 if (missed.length === 0) {
-                    messagesEl.innerHTML = "<em>Нет пропущенных сообщений</em>";
+                    messagesEl.innerHTML = "<em>Пока пусто</em>";
                 } else {
-                    missed.forEach(renderMessage);
+                    missed.forEach((m) => renderMessage(m, false));
                 }
             } catch (e) {
                 messagesEl.innerHTML = '<span style="color:#b00020">' + e.message + "</span>";
+            }
+        }
+
+        async function doSearch() {
+            const q = document.getElementById("search").value.trim();
+            const resultsEl = document.getElementById("results");
+            if (!q) { resultsEl.innerHTML = ""; return; }
+            try {
+                const users = await MessagingApp.searchUsers(q, auth.token);
+                resultsEl.innerHTML = "";
+                if (!users.length) { resultsEl.innerHTML = "<em>никого не найдено</em>"; return; }
+                users.forEach((u) => {
+                    names[u.userId] = u.username;
+                    const row = document.createElement("div");
+                    row.className = "result";
+                    row.textContent = u.username + (u.firstName ? " (" + u.firstName + ")" : "");
+                    row.addEventListener("click", () => selectRecipient(u));
+                    resultsEl.appendChild(row);
+                });
+            } catch (e) {
+                resultsEl.innerHTML = '<span style="color:#b00020">' + e.message + "</span>";
+            }
+        }
+
+        function selectRecipient(u) {
+            recipientId = u.userId;
+            names[u.userId] = u.username;
+            document.getElementById("recipientName").textContent = u.username;
+            textEl.disabled = false;
+            sendBtn.disabled = false;
+            textEl.focus();
+        }
+
+        function sendMessage() {
+            const text = textEl.value;
+            if (!recipientId) { statusEl.textContent = "выбери получателя"; return; }
+            if (!text.trim()) { return; }
+            try {
+                socket.send(recipientId, text);
+                renderMessage({ recipientId: recipientId, text: text }, true);  // эхо своего сообщения
+                textEl.value = "";
+            } catch (e) {
+                statusEl.textContent = e.message;
             }
         }
 
@@ -77,21 +149,15 @@
         function connectWs() {
             socket = new MessagingApp.ChatSocket(
                 auth.token,
-                (payload) => renderMessage(payload),
-                (s) => statusEl.textContent = s);
+                (payload) => renderMessage(payload, false),
+                (s) => { statusEl.textContent = s; statusEl.className = s; });
             socket.connect();
         }
 
-        document.getElementById("send").addEventListener("click", () => {
-            try {
-                socket.send(
-                    document.getElementById("recipient").value,
-                    document.getElementById("text").value);
-                document.getElementById("text").value = "";
-            } catch (e) {
-                statusEl.textContent = e.message;
-            }
-        });
+        document.getElementById("searchBtn").addEventListener("click", doSearch);
+        document.getElementById("search").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+        sendBtn.addEventListener("click", sendMessage);
+        textEl.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
 
         document.getElementById("logout").addEventListener("click", () => {
             if (socket) socket.close();

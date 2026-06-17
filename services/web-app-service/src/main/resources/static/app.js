@@ -41,6 +41,16 @@ async function login(username, password) {
     return postJson("/api/users/login", { username, password });
 }
 
+async function searchUsers(username, token) {
+    const res = await fetch(
+        cfg.gatewayBaseUrl + "/api/users/search?username=" + encodeURIComponent(username),
+        { headers: { "Authorization": "Bearer " + token } });
+    if (!res.ok) {
+        throw new Error("Поиск пользователей не удался");
+    }
+    return res.json();
+}
+
 async function getHomepage(userId, token) {
     const res = await fetch(
         cfg.gatewayBaseUrl + "/api/chat/homepage?userId=" + encodeURIComponent(userId),
@@ -91,4 +101,4 @@ class ChatSocket {
     }
 }
 
-window.MessagingApp = { Session, signup, login, getHomepage, ChatSocket };
+window.MessagingApp = { Session, signup, login, searchUsers, getHomepage, ChatSocket };
