@@ -27,6 +27,7 @@ spec:
       containers:
         - name: api-gateway
           image: api-gateway
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
           envFrom:
