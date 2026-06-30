@@ -15,7 +15,8 @@ import org.springframework.context.annotation.Configuration;
         JwtProperties.class,
         ConnectionManagerClientProperties.class,
         ChatHistoryClientProperties.class,
-        GroupsChannelsClientProperties.class
+        GroupsChannelsClientProperties.class,
+        DirectoryCacheProperties.class
 })
 public class MessageServiceConfig {
 

@@ -3,10 +3,20 @@ spring:
     name: message-service
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
 message:
   # Идентификатор инстанса; пусто -> hostname. Имя Kafka-топика: ms-instance-<id>.
   instance-id: ${MESSAGE_INSTANCE_ID:}
+  # Cache Aside поверх Redis для часто запрашиваемых данных Groups & Channels.
+  # TTL обязателен: по нему протухают состав групп / подписчики каналов без явной инвалидации.
+  cache:
+    directory:
+      group-users-ttl: ${MS_CACHE_GROUP_USERS_TTL:PT5M}
+      channel-subscribers-ttl: ${MS_CACHE_CHANNEL_SUBSCRIBERS_TTL:PT2M}
 
 connection-manager:
   base-url: ${CONNECTION_MANAGER_URL:http://localhost:8082}

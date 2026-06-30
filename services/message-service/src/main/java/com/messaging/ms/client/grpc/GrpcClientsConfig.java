@@ -51,9 +51,12 @@ public class GrpcClientsConfig {
         return new GrpcMessageStore(chatHistoryChannel);
     }
 
+    /**
+     * gRPC-делегат Groups &amp; Channels (имя {@code directoryDelegate}). Не {@link Primary}:
+     * наружу сервисам отдаётся кеширующий {@code cachingDirectory}, который оборачивает этот бин.
+     */
     @Bean
-    @Primary
-    public Directory grpcDirectory(ManagedChannel groupsChannelsChannel) {
+    public Directory directoryDelegate(ManagedChannel groupsChannelsChannel) {
         return new GrpcDirectory(groupsChannelsChannel);
     }
 
