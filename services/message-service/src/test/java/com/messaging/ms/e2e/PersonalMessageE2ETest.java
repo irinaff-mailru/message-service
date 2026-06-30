@@ -89,9 +89,23 @@ class PersonalMessageE2ETest {
         ms2Port = port(ms2);
     }
 
+    /**
+     * groups-channels-service (testImplementation) тянет JPA+Liquibase на общий тест-classpath
+     * этой JVM; ни одно приложение здесь не использует реляционную БД — гасим её autoconfig,
+     * иначе DataSource требует JDBC URL и контекст не поднимается.
+     */
+    private static final String DB_AUTOCONFIG_EXCLUDE = String.join(",",
+            "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
+            "org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration",
+            "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration",
+            "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration",
+            "org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration");
+
     /** Передаём переопределения как командные аргументы (высший приоритет над application.yml). */
     private static ConfigurableApplicationContext run(Class<?> app, Map<String, Object> properties) {
-        String[] args = properties.entrySet().stream()
+        Map<String, Object> merged = new LinkedHashMap<>(properties);
+        merged.putIfAbsent("spring.autoconfigure.exclude", DB_AUTOCONFIG_EXCLUDE);
+        String[] args = merged.entrySet().stream()
                 .map(entry -> "--" + entry.getKey() + "=" + entry.getValue())
                 .toArray(String[]::new);
         return new SpringApplicationBuilder(app).bannerMode(org.springframework.boot.Banner.Mode.OFF).run(args);

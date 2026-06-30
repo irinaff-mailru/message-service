@@ -108,9 +108,23 @@ class GroupChannelE2ETest {
         ms2Port = port(ms2);
     }
 
+    /**
+     * groups-channels-service (testImplementation) тянет JPA+Liquibase на общий тест-classpath
+     * этой JVM; ни одно приложение в E2E не использует реляционную БД (gc работает на mongo) —
+     * гасим её autoconfig для всех поднимаемых приложений, иначе DataSource требует JDBC URL.
+     */
+    private static final String DB_AUTOCONFIG_EXCLUDE = String.join(",",
+            "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
+            "org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration",
+            "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration",
+            "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration",
+            "org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration");
+
     /** Передаём переопределения как командные аргументы (высший приоритет над application.yml). */
     private static ConfigurableApplicationContext run(Class<?> app, Map<String, Object> properties) {
-        String[] args = properties.entrySet().stream()
+        Map<String, Object> merged = new LinkedHashMap<>(properties);
+        merged.putIfAbsent("spring.autoconfigure.exclude", DB_AUTOCONFIG_EXCLUDE);
+        String[] args = merged.entrySet().stream()
                 .map(entry -> "--" + entry.getKey() + "=" + entry.getValue())
                 .toArray(String[]::new);
         return new SpringApplicationBuilder(app).bannerMode(org.springframework.boot.Banner.Mode.OFF).run(args);
@@ -127,15 +141,19 @@ class GroupChannelE2ETest {
     }
 
     private static ConfigurableApplicationContext startMessageService(String instanceId) {
-        return run(MessageServiceApplication.class, Map.of(
-                "server.port", "0",
-                "message.instance-id", instanceId,
-                "spring.kafka.bootstrap-servers", kafka.getBootstrapServers(),
-                "connection-manager.base-url", "http://localhost:" + cmPort,
-                "chat-history.base-url", "http://localhost:" + chPort,
-                "groups-channels.base-url", "http://localhost:" + gcPort,
-                "security.jwt.secret", SECRET,
-                "security.jwt.ttl", "PT1H"));
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("server.port", "0");
+        properties.put("message.instance-id", instanceId);
+        properties.put("spring.kafka.bootstrap-servers", kafka.getBootstrapServers());
+        // Cache Aside Directory ходит в тот же Redis, что и connection-manager (ключи в неймспейсе gc:).
+        properties.put("spring.data.redis.host", redis.getHost());
+        properties.put("spring.data.redis.port", redis.getMappedPort(6379));
+        properties.put("connection-manager.base-url", "http://localhost:" + cmPort);
+        properties.put("chat-history.base-url", "http://localhost:" + chPort);
+        properties.put("groups-channels.base-url", "http://localhost:" + gcPort);
+        properties.put("security.jwt.secret", SECRET);
+        properties.put("security.jwt.ttl", "PT1H");
+        return run(MessageServiceApplication.class, properties);
     }
 
     @Test
