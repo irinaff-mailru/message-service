@@ -75,8 +75,21 @@ k6 run -o experimental-prometheus-rw deploy/k6/gc-user-search.js
 
 ### 5. Сравнить в Grafana
 
-Дашборд **groups-channels: DB benchmark** (provisioned) — панели сгруппированы по метке
-`db`, mongo и postgres видны рядом для каждого сценария.
+Дашборд **groups-channels: DB benchmark (mongo vs postgres)** (provisioned, uid
+`gc-db-benchmark`). Переменная `DB` сверху фильтрует хранилище; серии в легендах помечены
+`mongo`/`postgres`, поэтому два прогона видны рядом.
+
+| Ряд | Панели | Как читать |
+|-----|--------|------------|
+| Сервер (Micrometer) | Latency p95/p99 по endpoint, RPS, Error rate | основное сравнение: ниже p95/p99 и выше RPS при той же нагрузке — быстрее БД |
+| Клиент (k6) | http_req_duration p99, RPS, http_req_failed, VUs | latency «снаружи» (с сетью), подтверждает серверную картину |
+| Ресурсы | CPU, JVM heap, GC pause, HikariCP | объясняют разницу: насыщение пула (postgres), нагрузка GC/CPU |
+
+> k6 по умолчанию пушит для trend-метрик только p99. Нужны другие перцентили клиента —
+> задайте `K6_PROMETHEUS_RW_TREND_STATS="p(95),p(99)"` перед `k6 run`.
+
+Сравнивать прогоны удобно по одинаковому окну времени (оба сценария на mongo, затем оба на
+postgres) — выберите соответствующий интервал в правом верхнем углу Grafana.
 
 ## Остановка
 
