@@ -69,6 +69,11 @@ Offline → сообщение остаётся в `chat-history`, забира�
   push только активным подписчикам, офлайн — по offset (read-pointer) через `getHomepage`.
 - **API Gateway** — единая точка входа (JWT, rate limit, кэш, маршрутизация, WS-upgrade),
   без бизнес-логики.
+- **Кеш `Directory` (Cache Aside + TTL):** состав групп и подписчики каналов из
+  `groups-channels` кешируются в Redis по стратегии Cache Aside (`CachingDirectory`
+  оборачивает REST/gRPC-делегат, `@Primary`). Каждая запись с обязательным TTL
+  (`message.cache.directory.*`); инвалидация — по протуханию, без явного сброса.
+  Ошибка Redis → мягкая деградация на делегат.
 
 > Внутренний транспорт между сервисами — **gRPC** (профиль `grpc`; контракты в
 > `libs/grpc-contracts`). REST-эндпоинты сохранены рядом — их использует Gateway и E2E.
