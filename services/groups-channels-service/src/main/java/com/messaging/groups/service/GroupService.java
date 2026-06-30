@@ -12,8 +12,8 @@ import com.messaging.groups.api.model.Group;
 import com.messaging.groups.domain.GroupDocument;
 import com.messaging.groups.domain.GroupParticipantDocument;
 import com.messaging.groups.mapper.GroupMapper;
-import com.messaging.groups.repository.GroupParticipantRepository;
-import com.messaging.groups.repository.GroupRepository;
+import com.messaging.groups.repository.GroupParticipantStore;
+import com.messaging.groups.repository.GroupStore;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,8 +22,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class GroupService {
 
-    private final GroupRepository groupRepository;
-    private final GroupParticipantRepository participantRepository;
+    private final GroupStore groupRepository;
+    private final GroupParticipantStore participantRepository;
     private final GroupMapper mapper;
 
     /** Создаёт группу и фиксирует её состав (владелец входит в группу автоматически). */

@@ -4,9 +4,13 @@ import java.util.List;
 
 import com.messaging.groups.domain.ChannelSubscriberDocument;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+/**
+ * Порт хранилища подписчиков каналов. Реализацию выбирает активный профиль
+ * ({@code mongo} / {@code postgres}).
+ */
+public interface ChannelSubscriberStore {
 
-public interface ChannelSubscriberRepository extends MongoRepository<ChannelSubscriberDocument, String> {
+    ChannelSubscriberDocument save(ChannelSubscriberDocument subscriber);
 
     /** Подписчики канала. */
     List<ChannelSubscriberDocument> findByChannelId(String channelId);
@@ -15,4 +19,7 @@ public interface ChannelSubscriberRepository extends MongoRepository<ChannelSubs
     List<ChannelSubscriberDocument> findByUserId(String userId);
 
     boolean existsByChannelIdAndUserId(String channelId, String userId);
+
+    /** Только для тестов/обслуживания: полная очистка. */
+    void deleteAll();
 }

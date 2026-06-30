@@ -12,8 +12,8 @@ import com.messaging.groups.api.model.CreateChannelRequest;
 import com.messaging.groups.domain.ChannelDocument;
 import com.messaging.groups.domain.ChannelSubscriberDocument;
 import com.messaging.groups.mapper.ChannelMapper;
-import com.messaging.groups.repository.ChannelRepository;
-import com.messaging.groups.repository.ChannelSubscriberRepository;
+import com.messaging.groups.repository.ChannelStore;
+import com.messaging.groups.repository.ChannelSubscriberStore;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,8 +22,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ChannelService {
 
-    private final ChannelRepository channelRepository;
-    private final ChannelSubscriberRepository subscriberRepository;
+    private final ChannelStore channelRepository;
+    private final ChannelSubscriberStore subscriberRepository;
     private final ChannelMapper mapper;
 
     /** Создаёт канал, генерирует channel_url и подписывает владельца. */

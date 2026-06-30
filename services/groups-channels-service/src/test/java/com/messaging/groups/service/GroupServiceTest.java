@@ -18,8 +18,8 @@ import com.messaging.groups.api.model.Group;
 import com.messaging.groups.domain.GroupDocument;
 import com.messaging.groups.domain.GroupParticipantDocument;
 import com.messaging.groups.mapper.GroupMapperImpl;
-import com.messaging.groups.repository.GroupParticipantRepository;
-import com.messaging.groups.repository.GroupRepository;
+import com.messaging.groups.repository.GroupParticipantStore;
+import com.messaging.groups.repository.GroupStore;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,9 +32,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GroupServiceTest {
 
     @Mock
-    private GroupRepository groupRepository;
+    private GroupStore groupRepository;
     @Mock
-    private GroupParticipantRepository participantRepository;
+    private GroupParticipantStore participantRepository;
     @Spy
     private GroupMapperImpl mapper;
 
