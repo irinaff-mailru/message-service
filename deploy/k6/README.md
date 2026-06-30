@@ -27,6 +27,11 @@ PostgreSQL) для двух типичных read-сценариев. Перек
 БД. Размер сида настраивается: `SEED_USERS`, `SEED_GROUPS`, `SEED_GROUP_SIZE`,
 `SEED_CHANNELS`, `SEED_CHANNEL_SUBS`.
 
+**Нагрузка на заполненной («большой») базе:** сначала залейте данные через
+[benchmark-seed](../benchmark-seed/REPORT.md), затем запускайте k6 с `REUSE_SEEDED=true` —
+тогда `setup()` не сидит, а берёт id по соглашению об именах (`bench-group-N`/`bench-user-N`/
+`bench-channel-N`) из того же пула (`SEED_USERS`/`SEED_GROUPS`/`SEED_CHANNELS`).
+
 ## Предварительно
 
 - Установленный [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) на хосте.
