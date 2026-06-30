@@ -10,6 +10,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    // Экспорт метрик в Prometheus (/actuator/prometheus) для нагрузочного сравнения БД.
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
     // Два хранилища, выбор профилем (mongo | postgres).
     implementation("org.springframework.boot:spring-boot-starter-data-mongodb")

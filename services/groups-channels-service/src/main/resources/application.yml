@@ -21,8 +21,19 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      # Метка для A/B-сравнения хранилищ в Grafana (mongo|postgres). В compose
+      # задаётся явно через GC_DB_LABEL; по умолчанию — активный профиль.
+      db: ${GC_DB_LABEL:${spring.profiles.active:unknown}}
+    distribution:
+      # Гистограммы по http.server.requests — для перцентилей p50/p90/p95/p99 в Prometheus.
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 5ms,10ms,25ms,50ms,100ms,250ms,500ms,1s,2s
