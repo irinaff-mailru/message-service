@@ -1,6 +1,6 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { BASE_URL, DB, randItem, seed } from './common.js';
+import { BASE_URL, DB, randUser, targets } from './common.js';
 
 // Сценарий «новые сообщения пользователя» (домашняя страница):
 // GET /api/users/{userId}/groups-channels — агрегирующий read (группы+каналы пользователя
@@ -22,11 +22,11 @@ export const options = {
 };
 
 export function setup() {
-  return seed();
+  return targets();
 }
 
 export default function (data) {
-  const userId = randItem(data.userIds);
+  const userId = randUser(data);
   const res = http.get(`${BASE_URL}/api/users/${userId}/groups-channels`, {
     tags: { name: 'getUserGroupsAndChannels' },
   });

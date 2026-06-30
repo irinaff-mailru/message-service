@@ -15,6 +15,36 @@ export function randItem(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+const rnd = (n) => Math.floor(Math.random() * n);
+
+/**
+ * Источник id для нагрузки. По умолчанию сидит свежие данные (seed()).
+ * При REUSE_SEEDED=true НЕ сидит, а берёт id по соглашению об именах из benchmark-seed
+ * (bench-group-N / bench-channel-N / bench-user-N) — чтобы нагрузка шла по уже заполненной
+ * «большой» базе. Размеры пула — те же env, что у seed.sh.
+ */
+export function targets() {
+  if (`${__ENV.REUSE_SEEDED}` === 'true') {
+    return {
+      reuse: true,
+      users: parseInt(__ENV.SEED_USERS || '1000000', 10),
+      groups: parseInt(__ENV.SEED_GROUPS || '100000', 10),
+      channels: parseInt(__ENV.SEED_CHANNELS || '100000', 10),
+    };
+  }
+  return Object.assign({ reuse: false }, seed());
+}
+
+export function randUser(t) {
+  return t.reuse ? `bench-user-${rnd(t.users)}` : randItem(t.userIds);
+}
+export function randGroup(t) {
+  return t.reuse ? `bench-group-${rnd(t.groups)}` : randItem(t.groupIds);
+}
+export function randChannel(t) {
+  return t.reuse ? `bench-channel-${rnd(t.channels)}` : randItem(t.channelIds);
+}
+
 // n уникальных случайных элементов (или сколько есть).
 function pickN(arr, n) {
   const copy = arr.slice();
