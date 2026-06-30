@@ -27,10 +27,18 @@ spec:
           ports:
             - containerPort: 8085
           env:
+            # Выбор хранилища задаётся извне (ConfigMap), без пересборки образа.
+            - name: SPRING_PROFILES_ACTIVE
+              valueFrom:
+                configMapKeyRef: { name: messaging-config, key: GC_PERSISTENCE_PROFILE }
             # Своя БД groups_channels (общий messaging-secret.MONGO_URI указывает на chat_history).
             - name: MONGO_URI
               valueFrom:
                 secretKeyRef: { name: messaging-secret, key: MONGO_URI_GROUPS }
+            # При профиле postgres — своя БД (общий DB_URL из ConfigMap указывает на users).
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef: { name: messaging-config, key: DB_URL_GROUPS }
           envFrom:
             - configMapRef: { name: messaging-config }
             - secretRef: { name: messaging-secret }

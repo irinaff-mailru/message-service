@@ -1,0 +1,22 @@
+# Профиль postgres. Хранилище — PostgreSQL/JPA, схема через Liquibase.
+# Mongo-autoconfig отключаем, чтобы не требовать соединение с Mongo.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/groups_channels}
+    username: ${DB_USERNAME:app}
+    password: ${DB_PASSWORD:app_secret}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration

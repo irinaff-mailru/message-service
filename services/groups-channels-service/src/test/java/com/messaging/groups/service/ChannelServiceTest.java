@@ -17,8 +17,8 @@ import com.messaging.groups.api.model.CreateChannelRequest;
 import com.messaging.groups.domain.ChannelDocument;
 import com.messaging.groups.domain.ChannelSubscriberDocument;
 import com.messaging.groups.mapper.ChannelMapperImpl;
-import com.messaging.groups.repository.ChannelRepository;
-import com.messaging.groups.repository.ChannelSubscriberRepository;
+import com.messaging.groups.repository.ChannelStore;
+import com.messaging.groups.repository.ChannelSubscriberStore;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,9 +31,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ChannelServiceTest {
 
     @Mock
-    private ChannelRepository channelRepository;
+    private ChannelStore channelRepository;
     @Mock
-    private ChannelSubscriberRepository subscriberRepository;
+    private ChannelSubscriberStore subscriberRepository;
     @Spy
     private ChannelMapperImpl mapper;
 

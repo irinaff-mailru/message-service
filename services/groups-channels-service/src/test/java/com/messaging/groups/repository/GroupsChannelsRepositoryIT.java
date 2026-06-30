@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MongoDBContainer;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Testcontainers
+@ActiveProfiles("mongo")
 class GroupsChannelsRepositoryIT {
 
     @Container
@@ -35,13 +37,13 @@ class GroupsChannelsRepositoryIT {
     }
 
     @Autowired
-    private GroupRepository groupRepository;
+    private GroupStore groupRepository;
     @Autowired
-    private GroupParticipantRepository participantRepository;
+    private GroupParticipantStore participantRepository;
     @Autowired
-    private ChannelRepository channelRepository;
+    private ChannelStore channelRepository;
     @Autowired
-    private ChannelSubscriberRepository subscriberRepository;
+    private ChannelSubscriberStore subscriberRepository;
 
     @BeforeEach
     void clean() {

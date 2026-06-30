@@ -1,6 +1,10 @@
 spring:
   application:
     name: groups-channels-service
+  # Выбор хранилища: профиль mongo (по умолчанию) или postgres.
+  # Переключение — переменной SPRING_PROFILES_ACTIVE=postgres.
+  profiles:
+    default: mongo
   data:
     mongodb:
       uri: ${MONGO_URI:mongodb://app:app_secret@localhost:27017/groups_channels?authSource=admin}

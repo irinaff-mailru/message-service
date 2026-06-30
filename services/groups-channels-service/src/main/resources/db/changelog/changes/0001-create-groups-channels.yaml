@@ -1,0 +1,106 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0001-create-groups-channels
+      author: messaging
+      changes:
+        - createTable:
+            tableName: chat_groups
+            columns:
+              - column:
+                  name: id
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_chat_groups
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: owner_id
+                  type: varchar(64)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - createTable:
+            tableName: group_participants
+            columns:
+              - column:
+                  name: id
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_group_participants
+                    nullable: false
+              - column:
+                  name: group_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: group_participants
+            constraintName: uq_group_user
+            columnNames: group_id, user_id
+        - createIndex:
+            indexName: ix_group_participants_user
+            tableName: group_participants
+            columns:
+              - column:
+                  name: user_id
+        - createTable:
+            tableName: channels
+            columns:
+              - column:
+                  name: id
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_channels
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: owner_id
+                  type: varchar(64)
+              - column:
+                  name: channel_url
+                  type: varchar(512)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - createTable:
+            tableName: channel_subscribers
+            columns:
+              - column:
+                  name: id
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_channel_subscribers
+                    nullable: false
+              - column:
+                  name: channel_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: channel_subscribers
+            constraintName: uq_channel_user
+            columnNames: channel_id, user_id
+        - createIndex:
+            indexName: ix_channel_subscribers_user
+            tableName: channel_subscribers
+            columns:
+              - column:
+                  name: user_id

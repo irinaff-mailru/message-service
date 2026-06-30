@@ -4,9 +4,13 @@ import java.util.List;
 
 import com.messaging.groups.domain.GroupParticipantDocument;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+/**
+ * Порт хранилища участников групп. Реализацию выбирает активный профиль
+ * ({@code mongo} / {@code postgres}).
+ */
+public interface GroupParticipantStore {
 
-public interface GroupParticipantRepository extends MongoRepository<GroupParticipantDocument, String> {
+    GroupParticipantDocument save(GroupParticipantDocument participant);
 
     /** Участники группы. */
     List<GroupParticipantDocument> findByGroupId(String groupId);
@@ -15,4 +19,7 @@ public interface GroupParticipantRepository extends MongoRepository<GroupPartici
     List<GroupParticipantDocument> findByUserId(String userId);
 
     boolean existsByGroupIdAndUserId(String groupId, String userId);
+
+    /** Только для тестов/обслуживания: полная очистка. */
+    void deleteAll();
 }

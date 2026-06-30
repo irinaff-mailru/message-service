@@ -16,7 +16,11 @@ Gradle multi-module monorepo, Kotlin DSL. Модули объявлены в `se
 - `services/connection-manager` — Redis-реестр `userId → instanceId`, online/offline.
 - `services/chat-history-service` — MongoDB, хранение и выдача пропущенных сообщений, read-pointer каналов.
 - `services/message-service` — WebSocket + Kafka per-instance доставка (StatefulSet в k8s); fan-out групп/каналов.
-- `services/groups-channels-service` — MongoDB: группы, участники, каналы, подписчики.
+- `services/groups-channels-service` — группы, участники, каналы, подписчики. Два
+  взаимозаменяемых хранилища за порт-абстракцией (`repository.*Store`): MongoDB
+  (`repository.mongo`) и PostgreSQL/JPA+Liquibase (`repository.jpa`). Выбор —
+  Spring-профилем `mongo` (по умолчанию) / `postgres` через `SPRING_PROFILES_ACTIVE`
+  (в k8s — ключ `GC_PERSISTENCE_PROFILE` в `messaging-config`, без пересборки образа).
 - `services/api-gateway` — Spring Cloud Gateway: маршрутизация, JWT, rate limiting, кэш.
 - `services/web-app-service` — статичный фронтенд (login/home + WS-клиент).
 
