@@ -1,0 +1,230 @@
+{
+  "uid": "gc-db-benchmark",
+  "title": "groups-channels: DB benchmark (mongo vs postgres)",
+  "tags": ["groups-channels", "benchmark", "k6"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "db",
+        "label": "DB",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(http_server_requests_seconds_count, db)",
+        "query": { "query": "label_values(http_server_requests_seconds_count, db)", "refId": "vars" },
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    { "type": "row", "title": "Сценарии — сервер (Micrometer)", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "id": 100 },
+    {
+      "type": "timeseries",
+      "title": "Latency p95 (server) по endpoint",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "id": 1,
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le, db, uri) (rate(http_server_requests_seconds_bucket{uri=~\"/api/.+\", db=~\"$db\"}[1m])))",
+          "legendFormat": "{{db}} {{uri}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency p99 (server) по endpoint",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "id": 2,
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.99, sum by (le, db, uri) (rate(http_server_requests_seconds_bucket{uri=~\"/api/.+\", db=~\"$db\"}[1m])))",
+          "legendFormat": "{{db}} {{uri}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Throughput (RPS, server) по endpoint",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "id": 3,
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (db, uri) (rate(http_server_requests_seconds_count{uri=~\"/api/.+\", db=~\"$db\"}[1m]))",
+          "legendFormat": "{{db}} {{uri}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Error rate (5xx, %)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+      "id": 4,
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "100 * sum by (db) (rate(http_server_requests_seconds_count{uri=~\"/api/.+\", status=~\"5..\", db=~\"$db\"}[1m])) / clamp_min(sum by (db) (rate(http_server_requests_seconds_count{uri=~\"/api/.+\", db=~\"$db\"}[1m])), 0.001)",
+          "legendFormat": "{{db}}"
+        }
+      ]
+    },
+    { "type": "row", "title": "Клиент (k6)", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 17 }, "id": 101 },
+    {
+      "type": "timeseries",
+      "title": "k6 http_req_duration p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
+      "id": 5,
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (db, scenario, name) (k6_http_req_duration_p99{db=~\"$db\"})",
+          "legendFormat": "{{db}} {{scenario}} {{name}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "k6 RPS (http_reqs)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
+      "id": 6,
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (db, scenario) (rate(k6_http_reqs_total{db=~\"$db\"}[1m]))",
+          "legendFormat": "{{db}} {{scenario}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "k6 http_req_failed (rate)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 26 },
+      "id": 7,
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (db, scenario) (k6_http_req_failed_rate{db=~\"$db\"})",
+          "legendFormat": "{{db}} {{scenario}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "k6 VUs",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 26 },
+      "id": 8,
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (db, scenario) (k6_vus{db=~\"$db\"})",
+          "legendFormat": "{{db}} {{scenario}}"
+        }
+      ]
+    },
+    { "type": "row", "title": "Ресурсы приложения", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 34 }, "id": 102 },
+    {
+      "type": "timeseries",
+      "title": "CPU (process_cpu_usage)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 35 },
+      "id": 9,
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "avg by (db) (process_cpu_usage{db=~\"$db\"})",
+          "legendFormat": "{{db}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "JVM heap used",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 35 },
+      "id": 10,
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (db) (jvm_memory_used_bytes{area=\"heap\", db=~\"$db\"})",
+          "legendFormat": "{{db}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "GC pause (avg)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 35 },
+      "id": 11,
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (db) (rate(jvm_gc_pause_seconds_sum{db=~\"$db\"}[1m])) / clamp_min(sum by (db) (rate(jvm_gc_pause_seconds_count{db=~\"$db\"}[1m])), 1)",
+          "legendFormat": "{{db}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "HikariCP connections (только postgres)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 43 },
+      "id": 12,
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (db) (hikaricp_connections_active{db=~\"$db\"})",
+          "legendFormat": "active {{db}}"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (db) (hikaricp_connections_pending{db=~\"$db\"})",
+          "legendFormat": "pending {{db}}"
+        }
+      ]
+    }
+  ]
+}

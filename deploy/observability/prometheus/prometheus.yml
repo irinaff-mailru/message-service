@@ -1,0 +1,19 @@
+# Prometheus для нагрузочного сравнения БД groups-channels-service.
+# Две модели сбора:
+#   1) scrape   — метрики Spring Boot с /actuator/prometheus (latency, JVM, Hikari);
+#   2) remote-write — push метрик k6 (k6 на хосте → localhost:9091/api/v1/write).
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: groups-channels-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['groups-channels-service:8085']
+        labels:
+          service: groups-channels-service
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
