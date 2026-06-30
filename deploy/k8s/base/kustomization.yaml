@@ -17,3 +17,12 @@ resources:
   - services/groups-channels-service.yaml
   - services/api-gateway.yaml
   - services/web-app-service.yaml
+
+# Init-скрипт Postgres: создаёт БД groups_channels (для профиля postgres groups-channels).
+configMapGenerator:
+  - name: postgres-initdb
+    files:
+      - postgres-initdb/01-create-groups-channels-db.sql
+
+generatorOptions:
+  disableNameSuffixHash: true

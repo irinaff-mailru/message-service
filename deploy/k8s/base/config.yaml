@@ -5,6 +5,11 @@ metadata:
 data:
   # Адреса зависимостей внутри кластера (service DNS).
   DB_URL: jdbc:postgresql://postgres:5432/users
+  # Выбор хранилища Groups & Channels Service БЕЗ пересборки образа:
+  # mongo (по умолчанию) или postgres. Меняется здесь + rollout restart деплоя.
+  GC_PERSISTENCE_PROFILE: mongo
+  # Отдельная Postgres-БД для groups-channels (используется при GC_PERSISTENCE_PROFILE=postgres).
+  DB_URL_GROUPS: jdbc:postgresql://postgres:5432/groups_channels
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   KAFKA_BOOTSTRAP: kafka:9092
